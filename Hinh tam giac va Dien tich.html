@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Xưởng Chế Tạo Tam Giác 3D - Toán Lớp 5</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Tone.js cho hiệu ứng âm thanh -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Inter & Be Vietnam Pro -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+        #labels-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: hidden;
+        }
+        .math-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            color: #0f172a;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+            border: 2px solid #3b82f6;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        .math-label.vertex {
+            background: #facc15;
+            border-color: #ca8a04;
+            color: #1e293b;
+            font-size: 16px;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .math-label.highlight {
+            background: #ef4444;
+            color: white;
+            border-color: #991b1b;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+            touch-action: pan-y;
+        }
+        .btn-3d {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+            min-height: 40px;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        /* Tối ưu giao diện trên màn hình điện thoại nhỏ */
+        @media (max-width: 767px) {
+            .mobile-sheet-collapsed .panel-collapsible-body {
+                display: none !important;
+            }
+            .math-label {
+                font-size: 12px;
+                padding: 1px 6px;
+            }
+            .math-label.vertex {
+                width: 26px;
+                height: 26px;
+                font-size: 14px;
+            }
+        }
+        /* Custom scrollbar cho bảng hướng dẫn nhỏ */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 10px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+        .pulse-btn {
+            animation: pulse-ring 2s infinite;
+        }
+        /* Pháo hoa confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Vùng hiển thị Canvas 3D -->
+    <div id="canvas-container"></div>
+    <!-- Vùng hiển thị nhãn chữ 3D (Đỉnh A, B, C, H, kích thước...) -->
+    <div id="labels-container"></div>
+
+    <!-- Thông báo lỗi WebGL nếu có -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center">
+        <div class="text-6xl mb-4">⚠️</div>
+        <h2 class="text-2xl font-bold mb-2">Trình duyệt không hỗ trợ đồ họa 3D (WebGL)</h2>
+        <p class="text-slate-300 max-w-md">Vui lòng cập nhật trình duyệt Chrome, Edge, Safari hoặc bật tăng tốc phần cứng để sử dụng Xưởng Chế Tạo Tam Giác 3D.</p>
+    </div>
+
+    <!-- MÀN HÌNH TRANG CHỦ (HOME) -->
+    <div id="home-screen" class="fixed inset-0 z-30 flex flex-col items-center justify-between p-4 sm:p-8 pointer-events-none">
+        <!-- Header nhỏ trên cùng -->
+        <div class="w-full flex justify-between items-center pointer-events-auto">
+            <div class="bg-blue-600/90 text-white px-4 py-2 rounded-full font-bold text-sm sm:text-base border-2 border-blue-300 shadow-lg flex items-center gap-2">
+                <span>📘</span> Toán Lớp 5 • Kết nối tri thức (Bài 25)
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleSound()" id="home-sound-btn" class="btn-3d bg-white text-blue-700 p-3 rounded-full font-bold shadow-lg hover:bg-blue-50" title="Bật/Tắt âm thanh">
+                    🔊
+                </button>
+                <button onclick="toggleFullscreen()" class="btn-3d bg-white text-blue-700 p-3 rounded-full font-bold shadow-lg hover:bg-blue-50" title="Toàn màn hình">
+                    ⛶
+                </button>
+            </div>
+        </div>
+
+        <!-- Tiêu đề chính giữa -->
+        <div class="text-center max-w-3xl mx-auto my-auto pointer-events-auto bg-slate-900/55 backdrop-blur-md p-6 sm:p-10 rounded-3xl border-2 border-blue-400/50 shadow-2xl">
+            <div class="inline-block bg-yellow-400 text-slate-900 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm uppercase tracking-wider mb-3 shadow">
+                Phòng Thí Nghiệm Toán Học Tương Tác
+            </div>
+            <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight drop-shadow-lg mb-4 leading-tight">
+                XƯỞNG CHẾ TẠO <br><span class="text-yellow-400">TAM GIÁC 3D</span>
+            </h1>
+            <p class="text-blue-100 text-base sm:text-xl font-medium mb-8">
+                Cùng khám phá hình tam giác và bí mật về diện tích!
+            </p>
+            <button onclick="enterLab()" class="btn-3d pulse-btn bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-900 font-extrabold text-xl sm:text-2xl px-10 py-4 rounded-2xl border-2 border-yellow-200 shadow-xl flex items-center gap-3 mx-auto">
+                <span>🚀</span> KHÁM PHÁ NGAY
+            </button>
+        </div>
+
+        <!-- Thanh chọn nhanh 5 khu vực ở dưới -->
+        <div class="w-full max-w-5xl grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 pointer-events-auto">
+            <button onclick="switchZone(1)" class="btn-3d bg-white/95 hover:bg-blue-50 text-slate-800 p-3 rounded-2xl font-bold text-xs sm:text-sm border-2 border-blue-300 flex flex-col items-center gap-1 shadow-md">
+                <span class="text-xl">📐</span>
+                <span>1. Phân loại</span>
+            </button>
+            <button onclick="switchZone(2)" class="btn-3d bg-white/95 hover:bg-blue-50 text-slate-800 p-3 rounded-2xl font-bold text-xs sm:text-sm border-2 border-blue-300 flex flex-col items-center gap-1 shadow-md">
+                <span class="text-xl">📏</span>
+                <span>2. Đáy & Đường cao</span>
+            </button>
+            <button onclick="switchZone(3)" class="btn-3d bg-white/95 hover:bg-blue-50 text-slate-800 p-3 rounded-2xl font-bold text-xs sm:text-sm border-2 border-blue-300 flex flex-col items-center gap-1 shadow-md">
+                <span class="text-xl">✂️</span>
+                <span>3. Cắt ghép công thức</span>
+            </button>
+            <button onclick="switchZone(4)" class="btn-3d bg-white/95 hover:bg-blue-50 text-slate-800 p-3 rounded-2xl font-bold text-xs sm:text-sm border-2 border-blue-300 flex flex-col items-center gap-1 shadow-md">
+                <span class="text-xl">🧮</span>
+                <span>4. Máy tính 3D</span>
+            </button>
+            <button onclick="switchZone(5)" class="btn-3d col-span-2 sm:col-span-1 bg-white/95 hover:bg-blue-50 text-slate-800 p-3 rounded-2xl font-bold text-xs sm:text-sm border-2 border-blue-300 flex flex-col items-center gap-1 shadow-md">
+                <span class="text-xl">🏆</span>
+                <span>5. Đấu trường</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- GIAO DIỆN CHÍNH KHI VÀO KHU VỰC HỌC TẬP -->
+    <div id="app-ui" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2 sm:p-4">
+        
+        <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (TOP BAR) -->
+        <div class="w-full flex flex-col md:flex-row items-stretch md:items-center justify-between gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Nút về trang chủ & Tên khu vực -->
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <button onclick="goHome()" class="btn-3d bg-white hover:bg-slate-100 text-slate-800 px-3 py-2 rounded-xl font-bold text-xs sm:text-sm border-2 border-slate-300 flex items-center gap-1 shrink-0 shadow">
+                        <span>🏠</span> <span class="hidden sm:inline">Trang chủ</span>
+                    </button>
+                    <div id="zone-badge" class="bg-blue-600 text-white px-3 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-blue-300 shadow truncate">
+                        Khu vực 1: Nhận diện tam giác
+                    </div>
+                </div>
+
+                <!-- Nút tiện ích trên mobile & desktop -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="hidden xl:flex items-center gap-2 bg-white/95 px-3 py-1.5 rounded-xl border-2 border-yellow-400 font-bold text-xs text-slate-800 shadow">
+                        <span>⭐ Tiến độ:</span>
+                        <span id="progress-text" class="text-blue-600">0/5</span>
+                    </div>
+                    <button onclick="toggleMobilePanels()" id="mobile-toggle-panels-btn" class="md:hidden btn-3d bg-sky-500 text-white px-2.5 py-2 rounded-xl font-bold text-xs border-2 border-sky-300 shadow" title="Thu gọn/Mở bảng điều khiển">
+                        👁️ Ẩn bảng
+                    </button>
+                    <button onclick="resetCurrentZone()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 px-2.5 sm:px-3 py-2 rounded-xl font-bold text-xs sm:text-sm border-2 border-amber-200 shadow" title="Làm lại hoạt động này">
+                        🔄 <span class="hidden lg:inline">Làm lại</span>
+                    </button>
+                    <button onclick="toggleSound()" id="app-sound-btn" class="btn-3d bg-white hover:bg-slate-100 text-blue-700 p-2 rounded-xl font-bold border-2 border-slate-200 shadow text-xs sm:text-sm" title="Bật/Tắt âm thanh">
+                        🔊
+                    </button>
+                    <button onclick="toggleFullscreen()" class="btn-3d bg-white hover:bg-slate-100 text-blue-700 p-2 rounded-xl font-bold border-2 border-slate-200 shadow text-xs sm:text-sm" title="Toàn màn hình">
+                        ⛶
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh chuyển 5 khu vực (cuộn ngang mượt trên điện thoại) -->
+            <div class="flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-2xl border border-white/20 overflow-x-auto no-scrollbar">
+                <button onclick="switchZone(1)" id="nav-1" class="zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">1. Loại hình</button>
+                <button onclick="switchZone(2)" id="nav-2" class="zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">2. Đường cao</button>
+                <button onclick="switchZone(3)" id="nav-3" class="zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">3. Cắt ghép</button>
+                <button onclick="switchZone(4)" id="nav-4" class="zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">4. Máy tính</button>
+                <button onclick="switchZone(5)" id="nav-5" class="zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">5. Đấu trường</button>
+            </div>
+        </div>
+
+        <!-- KHU VỰC GIỮA: CÁC BẢNG ĐIỀU KHIỂN ĐẶC THÙ CỦA TỪNG ZONE -->
+        <div id="panels-wrapper" class="flex-1 relative flex flex-col md:flex-row items-center justify-end md:justify-between my-1.5 pointer-events-none overflow-hidden">
+            
+            <!-- BẢNG ĐIỀU KHIỂN ZONE 1: NHẬN DIỆN -->
+            <div id="panel-zone-1" class="hidden w-full h-full flex flex-col md:flex-row justify-end md:justify-between items-stretch md:items-center gap-2 pointer-events-none panel-collapsible-body">
+                <!-- Cột trái: Thông tin mô hình được chọn -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-sm w-full pointer-events-auto max-h-[34vh] md:max-h-[75vh] overflow-y-auto">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">SGK Trang 91</span>
+                        <span class="text-xs text-slate-500 font-semibold">Chạm hoặc xoay 3D</span>
+                    </div>
+                    <h3 id="z1-title" class="text-base sm:text-xl font-extrabold text-blue-900 mb-1.5">Chọn một hình tam giác 3D</h3>
+                    <div id="z1-desc" class="text-slate-700 text-xs sm:text-sm leading-relaxed bg-blue-50/80 p-2.5 rounded-xl border border-blue-200">
+                        Nhấn vào một trong 4 mô hình tam giác để phóng to và xem đặc điểm góc, cạnh của nó!
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+                        <button onclick="selectZ1Triangle(0)" class="btn-3d bg-sky-500 text-white py-2 px-2.5 rounded-xl font-bold text-xs">1. Tam giác nhọn</button>
+                        <button onclick="selectZ1Triangle(1)" class="btn-3d bg-emerald-500 text-white py-2 px-2.5 rounded-xl font-bold text-xs">2. Tam giác vuông</button>
+                        <button onclick="selectZ1Triangle(2)" class="btn-3d bg-amber-500 text-white py-2 px-2.5 rounded-xl font-bold text-xs">3. Tam giác tù</button>
+                        <button onclick="selectZ1Triangle(3)" class="btn-3d bg-purple-500 text-white py-2 px-2.5 rounded-xl font-bold text-xs">4. Tam giác đều</button>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Trò chơi nhỏ nhận diện nhanh -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-xs w-full pointer-events-auto max-h-[30vh] md:max-h-[75vh] overflow-y-auto">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="bg-yellow-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full">🎮 Thử thách nhanh</span>
+                        <span id="z1-quiz-score" class="text-xs font-bold text-blue-700">Điểm: 0/4</span>
+                    </div>
+                    <p id="z1-quiz-q" class="text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                        Nhấn "Bắt đầu đố" để kiểm tra nhận diện hình tam giác!
+                    </p>
+                    <div id="z1-quiz-options" class="grid grid-cols-2 md:grid-cols-1 gap-1.5">
+                        <button onclick="startZ1Quiz()" class="btn-3d col-span-2 md:col-span-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm">
+                            ▶ Bắt đầu đố vui
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN ZONE 2: ĐÁY VÀ ĐƯỜNG CAO -->
+            <div id="panel-zone-2" class="hidden w-full h-full flex flex-col md:flex-row justify-end md:justify-between items-stretch md:items-center gap-2 pointer-events-none panel-collapsible-body">
+                <!-- Cột trái: Điều khiển loại tam giác & đáy -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-sm w-full pointer-events-auto max-h-[38vh] md:max-h-[75vh] overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">SGK Trang 92–94</span>
+                        <span class="text-xs font-bold text-amber-700">👆 Kéo đỉnh vàng A</span>
+                    </div>
+                    <h3 class="text-base sm:text-xl font-extrabold text-blue-900 mt-1 mb-2">Đáy và Đường cao</h3>
+                    
+                    <!-- Chọn 3 chế độ tam giác -->
+                    <div class="mb-2.5">
+                        <label class="text-xs font-extrabold text-slate-700 uppercase block mb-1">1. Chọn dạng tam giác:</label>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            <button onclick="setZ2Mode('acute')" id="z2-mode-acute" class="btn-3d text-left px-3 py-2 rounded-xl font-bold text-xs border-2 bg-blue-600 text-white border-blue-400">
+                                1. Hai góc nhọn ở đáy (Đường cao bên trong)
+                            </button>
+                            <button onclick="setZ2Mode('obtuse')" id="z2-mode-obtuse" class="btn-3d text-left px-3 py-2 rounded-xl font-bold text-xs border-2 bg-white text-slate-700 border-slate-200">
+                                2. Một góc tù ở đáy (Đường cao bên ngoài)
+                            </button>
+                            <button onclick="setZ2Mode('right')" id="z2-mode-right" class="btn-3d text-left px-3 py-2 rounded-xl font-bold text-xs border-2 bg-white text-slate-700 border-slate-200">
+                                3. Tam giác vuông (Cạnh góc vuông là đường cao)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chọn cạnh đáy -->
+                    <div class="mb-2.5">
+                        <label class="text-xs font-extrabold text-slate-700 uppercase block mb-1">2. Chọn cạnh làm đáy:</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="setZ2Base('BC')" id="z2-base-BC" class="btn-3d py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-yellow-400 text-slate-900 border-2 border-yellow-500">Đáy BC</button>
+                            <button onclick="setZ2Base('AB')" id="z2-base-AB" class="btn-3d py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-slate-700 border-2 border-slate-200">Đáy AB</button>
+                            <button onclick="setZ2Base('AC')" id="z2-base-AC" class="btn-3d py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-slate-700 border-2 border-slate-200">Đáy AC</button>
+                        </div>
+                    </div>
+
+                    <!-- Nút Ẩn/Hiện đường cao -->
+                    <div class="flex gap-2">
+                        <button onclick="toggleZ2Altitude(true)" class="btn-3d flex-1 bg-emerald-500 hover:bg-emerald-400 text-white py-2 rounded-xl font-bold text-xs">👁️ Hiện đường cao</button>
+                        <button onclick="toggleZ2Altitude(false)" class="btn-3d flex-1 bg-slate-500 hover:bg-slate-400 text-white py-2 rounded-xl font-bold text-xs">🙈 Ẩn đường cao</button>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Chú thích hình học trực quan -->
+                <div class="glass-panel p-3 sm:p-4 rounded-2xl sm:rounded-3xl md:max-w-xs w-full pointer-events-auto">
+                    <div class="text-xs font-extrabold text-rose-600 uppercase mb-1">Kết luận hình học</div>
+                    <div id="z2-conclusion" class="text-sm sm:text-base font-extrabold text-slate-900 bg-yellow-50 p-2.5 rounded-xl border-2 border-yellow-300 mb-1.5">
+                        AH là đường cao ứng với đáy BC.
+                    </div>
+                    <p id="z2-detail" class="text-xs text-slate-600 leading-relaxed">
+                        Đoạn thẳng đi qua đỉnh A và vuông góc với cạnh đáy BC tại H (có ký hiệu góc vuông ∟).
+                    </p>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN ZONE 3: PHÒNG THÍ NGHIỆM CẮT GHÉP -->
+            <div id="panel-zone-3" class="hidden w-full h-full flex flex-col md:flex-row justify-end md:justify-between items-stretch md:items-center gap-2 pointer-events-none panel-collapsible-body">
+                <!-- Cột trái: Các bước thí nghiệm -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-md w-full pointer-events-auto max-h-[38vh] md:max-h-[72vh] overflow-y-auto">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="bg-rose-100 text-rose-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">SGK Trang 95 • Trọng tâm</span>
+                        <span id="z3-step-badge" class="bg-blue-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">Bước 1 / 5</span>
+                    </div>
+                    <h3 id="z3-title" class="text-base sm:text-xl font-extrabold text-blue-900 mb-1.5">Bước 1: Quan sát hai tấm bìa</h3>
+                    
+                    <div id="z3-content" class="text-xs sm:text-sm text-slate-700 space-y-1.5 mb-3">
+                        <p>Trên bàn thí nghiệm có <strong>hai tấm bìa hình tam giác</strong> (màu xanh dương và màu trắng) có kích thước bằng nhau.</p>
+                        <p>Xét hình tam giác <strong>ABC</strong> có đáy <strong>BC</strong> và đường cao <strong>AH</strong>.</p>
+                    </div>
+
+                    <!-- Khu vực tương tác riêng của từng bước -->
+                    <div id="z3-action-area" class="space-y-2">
+                        <button onclick="z3NextStep(2)" class="btn-3d w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-2.5 px-4 rounded-2xl text-xs sm:text-sm">
+                            Tiếp tục sang Bước 2 ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Khung công thức kết luận (hiện ở bước 4 & 5) -->
+                <div id="z3-formula-card" class="hidden glass-panel p-4 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-sm w-full pointer-events-auto border-4 border-yellow-400 bg-gradient-to-br from-white to-yellow-50 max-h-[34vh] md:max-h-[75vh] overflow-y-auto">
+                    <div class="text-center">
+                        <span class="bg-yellow-400 text-slate-900 font-extrabold text-xs px-3 py-1 rounded-full uppercase">Ghi nhớ SGK Trang 95</span>
+                        <p class="text-xs sm:text-base font-bold text-slate-800 mt-2 leading-relaxed">
+                            “Muốn tính diện tích hình tam giác ta lấy <span class="text-blue-600 font-extrabold">độ dài đáy</span> nhân với <span class="text-rose-600 font-extrabold">chiều cao</span> (cùng một đơn vị đo) rồi <span class="text-emerald-600 font-extrabold">chia cho 2</span>.”
+                        </p>
+                        <div class="my-2.5 bg-slate-900 text-yellow-400 py-2.5 px-4 rounded-2xl font-extrabold text-xl sm:text-3xl tracking-wider shadow-inner">
+                            S = (a × h) : 2
+                        </div>
+                        <div class="text-left text-xs sm:text-sm text-slate-700 bg-white/80 p-2.5 rounded-xl border border-slate-200 space-y-0.5">
+                            <div>• <strong>S</strong> là diện tích hình tam giác.</div>
+                            <div>• <strong>a</strong> là độ dài đáy.</div>
+                            <div>• <strong>h</strong> là chiều cao.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN ZONE 4: MÁY TÍNH DIỆN TÍCH 3D -->
+            <div id="panel-zone-4" class="hidden w-full h-full flex flex-col md:flex-row justify-end md:justify-between items-stretch md:items-center gap-2 pointer-events-none panel-collapsible-body">
+                <!-- Cột trái: Nhập liệu a, h, đơn vị -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-sm w-full pointer-events-auto max-h-[36vh] md:max-h-[75vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Thực hành</span>
+                        <button onclick="generateRandomZ4()" class="btn-3d bg-yellow-400 hover:bg-yellow-300 text-slate-900 text-xs font-extrabold px-2.5 py-1 rounded-xl">
+                            🎲 Tạo bài mới
+                        </button>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-blue-900 mb-2">Máy Tính Diện Tích 3D</h3>
+
+                    <!-- Chọn đơn vị đo -->
+                    <div class="mb-2 flex items-center justify-between bg-slate-100 p-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-slate-700">Đơn vị đo:</span>
+                        <div class="flex gap-1">
+                            <button onclick="setZ4Unit('cm')" id="z4-unit-cm" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white">cm</button>
+                            <button onclick="setZ4Unit('dm')" id="z4-unit-dm" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-700">dm</button>
+                            <button onclick="setZ4Unit('m')" id="z4-unit-m" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-700">m</button>
+                        </div>
+                    </div>
+
+                    <!-- Thanh điều chỉnh đáy a -->
+                    <div class="mb-2 bg-blue-50 p-2.5 rounded-xl border border-blue-200">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-extrabold text-blue-900">Độ dài đáy (a):</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="z4-input-a" min="1" max="50" step="0.5" value="4" oninput="updateZ4FromInput()" class="w-16 text-center font-extrabold text-blue-700 bg-white border border-blue-300 rounded-lg py-0.5 text-sm">
+                                <span class="z4-unit-label text-xs font-bold text-blue-800">cm</span>
+                            </div>
+                        </div>
+                        <input type="range" id="z4-slider-a" min="1" max="20" step="0.5" value="4" oninput="updateZ4FromSlider()" class="w-full h-2 accent-blue-600 cursor-pointer">
+                    </div>
+
+                    <!-- Thanh điều chỉnh chiều cao h -->
+                    <div class="bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-extrabold text-rose-900">Chiều cao (h):</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="z4-input-h" min="1" max="50" step="0.5" value="3" oninput="updateZ4FromInput()" class="w-16 text-center font-extrabold text-rose-700 bg-white border border-rose-300 rounded-lg py-0.5 text-sm">
+                                <span class="z4-unit-label text-xs font-bold text-rose-800">cm</span>
+                            </div>
+                        </div>
+                        <input type="range" id="z4-slider-h" min="1" max="20" step="0.5" value="3" oninput="updateZ4FromSlider()" class="w-full h-2 accent-rose-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Cột phải: Từng bước giải chi tiết -->
+                <div class="glass-panel p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl md:max-w-sm w-full pointer-events-auto">
+                    <div class="text-xs font-extrabold text-blue-600 uppercase mb-1.5">Bài giải từng bước</div>
+                    <div class="grid grid-cols-3 md:grid-cols-1 gap-1.5 text-xs sm:text-sm text-slate-800 mb-2">
+                        <div class="bg-slate-100 p-2 rounded-xl font-semibold">
+                            1. <span class="font-extrabold text-blue-700">S = (a × h) : 2</span>
+                        </div>
+                        <div id="z4-step-sub" class="bg-slate-100 p-2 rounded-xl font-semibold">
+                            2. S = (4 × 3) : 2
+                        </div>
+                        <div id="z4-step-mul" class="bg-slate-100 p-2 rounded-xl font-semibold">
+                            3. S = 12 : 2
+                        </div>
+                    </div>
+                    <div id="z4-step-res" class="bg-emerald-500 text-white p-2.5 sm:p-3.5 rounded-2xl font-extrabold text-base sm:text-lg text-center shadow">
+                        Diện tích S = 6 cm²
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN ZONE 5: ĐẤU TRƯỜNG CHINH PHỤC -->
+            <div id="panel-zone-5" class="hidden w-full h-full flex items-center justify-center pointer-events-none panel-collapsible-body">
+                <div class="glass-panel p-4 sm:p-7 rounded-2xl sm:rounded-3xl max-w-2xl w-full pointer-events-auto shadow-2xl border-4 border-blue-300 max-h-[68vh] overflow-y-auto">
+                    <!-- Chọn cấp độ -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-200">
+                        <div class="flex gap-1">
+                            <button onclick="setZ5Level(1)" id="z5-lvl-1" class="btn-3d px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white">Cấp 1: Nhận biết</button>
+                            <button onclick="setZ5Level(2)" id="z5-lvl-2" class="btn-3d px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-700">Cấp 2: Thông hiểu</button>
+                            <button onclick="setZ5Level(3)" id="z5-lvl-3" class="btn-3d px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-700">Cấp 3: Vận dụng</button>
+                        </div>
+                        <div class="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full font-extrabold text-xs">
+                            🏆 Điểm: <span id="z5-score">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Nội dung câu hỏi -->
+                    <div id="z5-quiz-body">
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
+                            <span id="z5-q-num">Câu hỏi 1 / 4</span>
+                            <span id="z5-q-tag" class="text-blue-600">SGK Toán 5</span>
+                        </div>
+                        <h3 id="z5-question" class="text-sm sm:text-xl font-extrabold text-slate-900 mb-3 leading-snug">
+                            Đang tải câu hỏi...
+                        </h3>
+
+                        <!-- Lưới đáp án -->
+                        <div id="z5-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mb-3"></div>
+
+                        <!-- Khung phản hồi / Giải thích / Gợi ý -->
+                        <div id="z5-feedback" class="hidden p-3 rounded-2xl text-xs sm:text-sm font-semibold mb-2.5"></div>
+
+                        <div class="flex justify-end">
+                            <button id="z5-next-btn" onclick="nextZ5Question()" class="hidden btn-3d bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+                                Câu tiếp theo ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- THANH ROBOT TRỢ GIẢNG Ở GÓC DƯỚI -->
+        <div class="w-full flex items-end justify-between pointer-events-none">
+            <div class="flex items-end gap-2 sm:gap-3 max-w-xl pointer-events-auto">
+                <!-- Khung Avatar Robot 2D đồng bộ với Robot 3D trong scene -->
+                <div class="bg-gradient-to-b from-blue-500 to-indigo-700 w-11 h-11 sm:w-16 sm:h-16 rounded-2xl border-2 sm:border-4 border-yellow-400 shadow-xl flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+                    🤖
+                </div>
+                <!-- Bong bóng lời thoại -->
+                <div class="glass-panel px-3 py-2 sm:px-4 sm:py-3 rounded-2xl rounded-bl-none border-2 border-blue-400 shadow-lg relative">
+                    <div class="flex items-center justify-between gap-3 mb-0.5">
+                        <span class="text-[10px] sm:text-xs font-extrabold text-blue-700 uppercase">Trợ giảng Robo-Tí Hon</span>
+                    </div>
+                    <p id="robot-speech" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-2 sm:line-clamp-none">
+                        Chào mừng các bạn đến với Xưởng Chế Tạo Tam Giác 3D! Hãy chọn một khu vực để bắt đầu nhé!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & ÂM THANH (TONE.JS + WEB SPEECH API)
+         * ============================================================================
+         */
+        const AppState = {
+            currentZone: 0, // 0: Home, 1..5: Zones
+            soundEnabled: true,
+            completedZones: new Set(),
+            robotText: "Chào mừng các bạn đến với Xưởng Chế Tạo Tam Giác 3D! Hãy nhấn Khám phá ngay để bắt đầu nhé!",
+            
+            // Zone 1 state
+            z1SelectedIndex: -1,
+            z1QuizActive: false,
+            z1QuizStep: 0,
+            z1QuizScore: 0,
+            z1QuizOrder: [],
+
+            // Zone 2 state
+            z2Mode: 'acute', // 'acute', 'obtuse', 'right'
+            z2Base: 'BC',    // 'BC', 'AB', 'AC'
+            z2ShowAltitude: true,
+            z2Vertices: {
+                A: new THREE.Vector3(0.5, 3.2, 0),
+                B: new THREE.Vector3(-2.5, 0, 0),
+                C: new THREE.Vector3(2.5, 0, 0)
+            },
+            isDraggingVertexA: false,
+
+            // Zone 3 state (Phòng thí nghiệm cắt ghép)
+            z3Step: 1,
+            z3Piece1Snapped: false,
+            z3Piece2Snapped: false,
+            z3DraggingPiece: null,
+
+            // Zone 4 state (Máy tính diện tích)
+            z4Base: 4,
+            z4Height: 3,
+            z4Unit: 'cm',
+
+            // Zone 5 state (Đấu trường)
+            z5Level: 1,
+            z5Index: 0,
+            z5Score: 0,
+            z5Answered: false,
+            mobilePanelsCollapsed: false
+        };
+
+        function toggleMobilePanels() {
+            playSoundEffect('click');
+            AppState.mobilePanelsCollapsed = !AppState.mobilePanelsCollapsed;
+            const wrapper = document.getElementById('panels-wrapper');
+            const btn = document.getElementById('mobile-toggle-panels-btn');
+            if (AppState.mobilePanelsCollapsed) {
+                wrapper.classList.add('mobile-sheet-collapsed');
+                btn.innerText = '📋 Hiện bảng';
+                btn.classList.replace('bg-sky-500', 'bg-emerald-500');
+            } else {
+                wrapper.classList.remove('mobile-sheet-collapsed');
+                btn.innerText = '👁️ Ẩn bảng';
+                btn.classList.replace('bg-emerald-500', 'bg-sky-500');
+            }
+        }
+
+        // Tự động điều chỉnh khoảng cách camera theo tỷ lệ màn hình (Điện thoại dọc vs Máy tính)
+        function getResponsiveCameraZ(baseZ) {
+            const aspect = window.innerWidth / window.innerHeight;
+            if (aspect < 0.75) {
+                // Màn hình điện thoại đặt dọc: lùi camera xa hơn và dịch tâm nhìn xuống dưới để mô hình nằm ở nửa trên màn hình
+                return baseZ * 1.65;
+            } else if (aspect < 1.1) {
+                return baseZ * 1.35;
+            }
+            // Màn hình ngang (máy tính/máy tính bảng): lùi nhẹ để chừa khoảng thoáng cho bảng điều khiển 2 bên
+            return baseZ * 1.28;
+        }
+
+        function getResponsiveTargetX(baseX) {
+            return baseX;
+        }
+
+        function getResponsiveTargetY(baseY) {
+            const aspect = window.innerWidth / window.innerHeight;
+            return (aspect < 0.75) ? baseY - 0.85 : baseY;
+        }
+
+        // Hiệu ứng âm thanh tổng hợp nhẹ bằng Tone.js (không dùng giọng đọc)
+        let synth = null;
+        function playSoundEffect(type) {
+            if (!AppState.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '32n', now);
+                } else if (type === 'cut') {
+                    synth.triggerAttackRelease(['G5', 'C6'], '16n', now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '16n', now);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease(['A3', 'Eb3'], '16n', now);
+                }
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn audio trước tương tác
+            }
+        }
+
+        function robotSay(text) {
+            AppState.robotText = text;
+            const speechEl = document.getElementById('robot-speech');
+            if (speechEl) speechEl.innerText = text;
+
+            // Hiệu ứng nhún nhảy cho robot 3D
+            if (robotGroup) {
+                gsap.fromTo(robotGroup.position, { y: robotBaseY }, { y: robotBaseY + 0.35, duration: 0.25, yoyo: true, repeat: 1 });
+            }
+        }
+
+        function toggleSound() {
+            AppState.soundEnabled = !AppState.soundEnabled;
+            const icon = AppState.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('home-sound-btn').innerText = icon;
+            document.getElementById('app-sound-btn').innerText = icon;
+            if (AppState.soundEnabled) {
+                playSoundEffect('click');
+            }
+        }
+
+        function toggleFullscreen() {
+            playSoundEffect('click');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function markZoneCompleted(zoneNum) {
+            AppState.completedZones.add(zoneNum);
+            document.getElementById('progress-text').innerText = `${AppState.completedZones.size}/5`;
+        }
+
+        // Hiệu ứng pháo hoa giấy
+        function spawnConfetti() {
+            const colors = ['#facc15', '#3b82f6', '#ef4444', '#10b981', '#a855f7'];
+            for (let i = 0; i < 45; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti rounded-sm';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.top = '-20px';
+                document.body.appendChild(el);
+
+                gsap.to(el, {
+                    y: window.innerHeight + 50,
+                    x: (Math.random() - 0.5) * 200,
+                    rotation: Math.random() * 720,
+                    duration: 1.5 + Math.random() * 1.5,
+                    ease: 'power1.out',
+                    onComplete: () => el.remove()
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. KHỞI TẠO KHÔNG GIAN 3D THREE.JS & NHÂN VẬT ROBOT 3D
+         * ============================================================================
+         */
+        let scene, camera, renderer, controls;
+        let robotGroup, robotHead, robotLeftArm, robotRightArm;
+        let robotBaseY = 1.6;
+        let labFloor, gridHelper;
+
+        // Các nhóm đối tượng của từng khu vực
+        let homeGroup, zone1Group, zone2Group, zone3Group, zone4Group, zone5Group;
+
+        // Raycaster cho tương tác chuột & cảm ứng
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            try {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0f294a);
+                scene.fog = new THREE.FogExp2(0x0f294a, 0.022);
+
+                camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+                camera.position.set(0, 4.5, 11);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                container.appendChild(renderer.domElement);
+
+                // OrbitControls
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.06;
+                controls.maxPolarAngle = Math.PI / 2 - 0.05;
+                controls.minDistance = 4;
+                controls.maxDistance = 20;
+
+                // Ánh sáng phòng thí nghiệm
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+                scene.add(ambientLight);
+
+                const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+                dirLight.position.set(6, 12, 8);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                scene.add(dirLight);
+
+                const blueRimLight = new THREE.PointLight(0x38bdf8, 0.8, 25);
+                blueRimLight.position.set(-8, 5, -5);
+                scene.add(blueRimLight);
+
+                const yellowWarmLight = new THREE.PointLight(0xfacc15, 0.6, 25);
+                yellowWarmLight.position.set(8, 4, 5);
+                scene.add(yellowWarmLight);
+
+                // Sàn phòng thí nghiệm tương lai (Xanh dương - Trắng - Vàng)
+                const floorGeo = new THREE.CylinderGeometry(16, 16, 0.4, 64);
+                const floorMat = new THREE.MeshStandardMaterial({
+                    color: 0x1e3a8a,
+                    roughness: 0.3,
+                    metalness: 0.2
+                });
+                labFloor = new THREE.Mesh(floorGeo, floorMat);
+                labFloor.position.y = -0.2;
+                labFloor.receiveShadow = true;
+                scene.add(labFloor);
+
+                // Vòng tròn trang trí vàng trên sàn
+                const ringGeo = new THREE.RingGeometry(6.8, 7.0, 64);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+                const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                ringMesh.rotation.x = -Math.PI / 2;
+                ringMesh.position.y = 0.01;
+                scene.add(ringMesh);
+
+                gridHelper = new THREE.GridHelper(28, 28, 0x60a5fa, 0x1d4ed8);
+                gridHelper.position.y = 0.005;
+                scene.add(gridHelper);
+
+                // Tạo các Group khu vực
+                homeGroup = new THREE.Group();
+                zone1Group = new THREE.Group();
+                zone2Group = new THREE.Group();
+                zone3Group = new THREE.Group();
+                zone4Group = new THREE.Group();
+                zone5Group = new THREE.Group();
+
+                scene.add(homeGroup, zone1Group, zone2Group, zone3Group, zone4Group, zone5Group);
+
+                // Xây dựng Robot 3D & Nội dung các khu vực
+                buildRobot3D();
+                buildHomeScene();
+                buildZone1Scene();
+                buildZone2Scene();
+                buildZone3Scene();
+                buildZone4Scene();
+                buildZone5Scene();
+
+                // Hiển thị trang chủ ban đầu
+                showOnlyGroup(homeGroup);
+
+                // Sự kiện Resize & Pointer
+                window.addEventListener('resize', onWindowResize);
+                renderer.domElement.addEventListener('pointerdown', onPointerDown);
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+
+                // Bắt đầu vòng lặp Render
+                animate();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        }
+
+        function showOnlyGroup(targetGroup) {
+            [homeGroup, zone1Group, zone2Group, zone3Group, zone4Group, zone5Group].forEach(g => {
+                g.visible = (g === targetGroup);
+            });
+            clearLabels();
+        }
+
+        // Xây dựng nhân vật Robot 3D đáng yêu
+        function buildRobot3D() {
+            robotGroup = new THREE.Group();
+
+            // Thân robot (Trắng & Xanh dương)
+            const bodyGeo = new THREE.CylinderGeometry(0.45, 0.35, 0.9, 24);
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.1 });
+            const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 });
+            const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, emissive: 0xca8a04, emissiveIntensity: 0.2 });
+
+            const body = new THREE.Mesh(bodyGeo, whiteMat);
+            body.castShadow = true;
+            robotGroup.add(body);
+
+            // Đai ngực xanh
+            const chestGeo = new THREE.CylinderGeometry(0.46, 0.44, 0.25, 24);
+            const chest = new THREE.Mesh(chestGeo, blueMat);
+            chest.position.y = 0.15;
+            robotGroup.add(chest);
+
+            // Biểu tượng tam giác vàng trước ngực
+            const triShape = new THREE.Shape();
+            triShape.moveTo(0, 0.14);
+            triShape.lineTo(-0.14, -0.1);
+            triShape.lineTo(0.14, -0.1);
+            triShape.closePath();
+            const badgeGeo = new THREE.ShapeGeometry(triShape);
+            const badge = new THREE.Mesh(badgeGeo, yellowMat);
+            badge.position.set(0, 0.15, 0.46);
+            robotGroup.add(badge);
+
+            // Đầu robot
+            robotHead = new THREE.Group();
+            robotHead.position.y = 0.85;
+
+            const headBox = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), whiteMat);
+            headBox.scale.set(1.1, 0.95, 0.95);
+            headBox.castShadow = true;
+            robotHead.add(headBox);
+
+            // Màn hình mặt đen bóng
+            const visorGeo = new THREE.SphereGeometry(0.42, 24, 24);
+            const visorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
+            const visor = new THREE.Mesh(visorGeo, visorMat);
+            visor.scale.set(1.02, 0.72, 0.6);
+            visor.position.set(0, 0, 0.24);
+            robotHead.add(visor);
+
+            // Đôi mắt phát sáng vàng
+            const eyeGeo = new THREE.SphereGeometry(0.07, 16, 16);
+            const leftEye = new THREE.Mesh(eyeGeo, yellowMat);
+            leftEye.position.set(-0.16, 0.03, 0.48);
+            const rightEye = new THREE.Mesh(eyeGeo, yellowMat);
+            rightEye.position.set(0.16, 0.03, 0.48);
+            robotHead.add(leftEye, rightEye);
+
+            // Ăng-ten trên đỉnh đầu
+            const antStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.25), blueMat);
+            antStem.position.y = 0.52;
+            const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), yellowMat);
+            antBall.position.y = 0.66;
+            robotHead.add(antStem, antBall);
+
+            robotGroup.add(robotHead);
+
+            // Hai tay
+            const armGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.55, 16);
+            robotLeftArm = new THREE.Mesh(armGeo, blueMat);
+            robotLeftArm.position.set(-0.58, 0.05, 0);
+            robotLeftArm.rotation.z = 0.35;
+
+            robotRightArm = new THREE.Mesh(armGeo, blueMat);
+            robotRightArm.position.set(0.58, 0.05, 0);
+            robotRightArm.rotation.z = -0.35;
+
+            robotGroup.add(robotLeftArm, robotRightArm);
+
+            // Vị trí mặc định góc trái phía trước phòng thí nghiệm (không bị bảng điều khiển che)
+            robotGroup.position.set(-6.4, robotBaseY, 2.2);
+            robotGroup.rotation.y = 0.5;
+            scene.add(robotGroup);
+        }
+
+        // Xây dựng cảnh trang chủ (các khối tam giác 3D bay lơ lửng đẹp mắt)
+        function buildHomeScene() {
+            const colors = [0x38bdf8, 0xfacc15, 0x34d399, 0xf472b6, 0xa78bfa];
+            for (let i = 0; i < 8; i++) {
+                const shape = new THREE.Shape();
+                const s = 0.7 + Math.random() * 0.6;
+                shape.moveTo(0, s);
+                shape.lineTo(-s * 0.86, -s * 0.5);
+                shape.lineTo(s * 0.86, -s * 0.5);
+                shape.closePath();
+
+                const extrudeSettings = { depth: 0.25, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05 };
+                const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: colors[i % colors.length],
+                    roughness: 0.25,
+                    metalness: 0.1
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                const angle = (i / 8) * Math.PI * 2;
+                const radius = 4.2 + (i % 2) * 1.5;
+                mesh.position.set(Math.cos(angle) * radius, 1.5 + (i % 3) * 0.8, Math.sin(angle) * radius - 1);
+                mesh.rotation.set(Math.random(), Math.random(), Math.random());
+                mesh.userData = { floatOffset: i * 0.8, baseY: mesh.position.y };
+                homeGroup.add(mesh);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. KHU VỰC 1: NHẬN DIỆN CÁC LOẠI HÌNH TAM GIÁC (SGK TRANG 91)
+         * ============================================================================
+         */
+        const Z1_TRIANGLES_DATA = [
+            {
+                name: "Hình tam giác nhọn",
+                color: 0x0ea5e9,
+                pts: [[0, 1.5], [-1.1, -0.8], [1.2, -0.8]],
+                desc: "Hình tam giác có 3 góc nhọn gọi là hình tam giác nhọn.",
+                angles: [62, 60, 58]
+            },
+            {
+                name: "Hình tam giác vuông",
+                color: 0x10b981,
+                pts: [[-1.0, 1.5], [-1.0, -0.8], [1.3, -0.8]],
+                desc: "Hình tam giác có một góc vuông gọi là hình tam giác vuông.",
+                isRight: true
+            },
+            {
+                name: "Hình tam giác tù",
+                color: 0xf59e0b,
+                pts: [[-1.6, 1.3], [-0.6, -0.8], [1.5, -0.8]],
+                desc: "Hình tam giác có một góc tù gọi là hình tam giác tù.",
+                isObtuse: true
+            },
+            {
+                name: "Hình tam giác đều",
+                color: 0xa855f7,
+                pts: [[0, 1.45], [-1.3, -0.8], [1.3, -0.8]],
+                desc: "Hình tam giác có 3 cạnh bằng nhau gọi là hình tam giác đều. Hình tam giác đều có 3 góc bằng nhau và cùng bằng 60°.",
+                isEquilateral: true
+            }
+        ];
+
+        let z1Meshes = [];
+
+        function buildZone1Scene() {
+            Z1_TRIANGLES_DATA.forEach((item, idx) => {
+                const holder = new THREE.Group();
+                const shape = new THREE.Shape();
+                shape.moveTo(item.pts[0][0], item.pts[0][1]);
+                shape.lineTo(item.pts[1][0], item.pts[1][1]);
+                shape.lineTo(item.pts[2][0], item.pts[2][1]);
+                shape.closePath();
+
+                const geo = new THREE.ExtrudeGeometry(shape, {
+                    depth: 0.35,
+                    bevelEnabled: true,
+                    bevelThickness: 0.05,
+                    bevelSize: 0.05
+                });
+                geo.center();
+
+                const mat = new THREE.MeshStandardMaterial({
+                    color: item.color,
+                    roughness: 0.25,
+                    metalness: 0.1
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.userData = { zone1Index: idx };
+
+                // Thêm viền trắng sắc nét
+                const edges = new THREE.EdgesGeometry(geo);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 }));
+                mesh.add(line);
+
+                // Ký hiệu góc vuông nếu là tam giác vuông
+                if (item.isRight) {
+                    const sqGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.32, 0.32, 0.42));
+                    const sq = new THREE.LineSegments(sqGeo, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+                    // Đặt tại góc vuông dưới bên trái
+                    sq.position.set(-0.98, -0.98, 0);
+                    mesh.add(sq);
+                }
+
+                // Bệ đỡ tròn bên dưới mỗi hình
+                const pedGeo = new THREE.CylinderGeometry(1.1, 1.3, 0.2, 32);
+                const pedMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 });
+                const ped = new THREE.Mesh(pedGeo, pedMat);
+                ped.position.y = -1.6;
+                holder.add(ped);
+
+                holder.add(mesh);
+                const xPos = (idx - 1.5) * 3.1;
+                holder.position.set(xPos, 2.2, 0);
+                zone1Group.add(holder);
+                z1Meshes.push({ holder, mesh, basePos: new THREE.Vector3(xPos, 2.2, 0) });
+            });
+        }
+
+        function selectZ1Triangle(idx) {
+            playSoundEffect('click');
+            AppState.z1SelectedIndex = idx;
+            const data = Z1_TRIANGLES_DATA[idx];
+
+            document.getElementById('z1-title').innerText = data.name;
+            document.getElementById('z1-desc').innerHTML = `<strong>Đặc điểm:</strong> ${data.desc}`;
+            robotSay(`${data.name}: ${data.desc}`);
+
+            // Hoạt ảnh phóng to mô hình được chọn và đưa vào trung tâm
+            z1Meshes.forEach((obj, i) => {
+                if (i === idx) {
+                    gsap.to(obj.holder.position, { x: 0, y: 2.5, z: 2.2, duration: 0.6, ease: "back.out(1.4)" });
+                    gsap.to(obj.mesh.scale, { x: 1.45, y: 1.45, z: 1.45, duration: 0.6 });
+                } else {
+                    gsap.to(obj.holder.position, { x: obj.basePos.x, y: 1.8, z: -1.2, duration: 0.5 });
+                    gsap.to(obj.mesh.scale, { x: 0.85, y: 0.85, z: 0.85, duration: 0.5 });
+                }
+            });
+        }
+
+        // Trò chơi nhỏ trong Khu vực 1
+        function startZ1Quiz() {
+            playSoundEffect('click');
+            AppState.z1QuizActive = true;
+            AppState.z1QuizStep = 0;
+            AppState.z1QuizScore = 0;
+            AppState.z1QuizOrder = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+            renderZ1QuizStep();
+        }
+
+        function renderZ1QuizStep() {
+            if (AppState.z1QuizStep >= 4) {
+                document.getElementById('z1-quiz-q').innerText = `🎉 Hoàn thành! Bạn trả lời đúng ${AppState.z1QuizScore}/4 hình.`;
+                document.getElementById('z1-quiz-options').innerHTML = `
+                    <button onclick="startZ1Quiz()" class="btn-3d bg-emerald-500 text-white font-bold py-2 px-4 rounded-xl text-xs">🔄 Chơi lại đố vui</button>
+                `;
+                if (AppState.z1QuizScore >= 3) {
+                    markZoneCompleted(1);
+                    spawnConfetti();
+                    robotSay("Tuyệt vời! Bạn đã nhận diện chính xác các loại hình tam giác!");
+                }
+                return;
+            }
+
+            const targetIdx = AppState.z1QuizOrder[AppState.z1QuizStep];
+            selectZ1Triangle(targetIdx);
+            // Ẩn tên trên bảng thông tin để học sinh tự đoán
+            document.getElementById('z1-title').innerText = "❓ Đây là hình tam giác gì?";
+            document.getElementById('z1-desc').innerText = "Hãy quan sát các góc và cạnh của mô hình 3D đang phóng to ở giữa!";
+            document.getElementById('z1-quiz-score').innerText = `Điểm: ${AppState.z1QuizScore}/4`;
+            document.getElementById('z1-quiz-q').innerText = `Câu ${AppState.z1QuizStep + 1}/4: Hình tam giác đang hiển thị là loại nào?`;
+
+            const optsHtml = Z1_TRIANGLES_DATA.map((item, i) => `
+                <button onclick="answerZ1Quiz(${i}, ${targetIdx})" class="btn-3d bg-white hover:bg-blue-50 text-slate-800 border border-slate-300 font-bold py-2 px-3 rounded-xl text-xs text-left">
+                    ${item.name}
+                </button>
+            `).join('');
+            document.getElementById('z1-quiz-options').innerHTML = optsHtml;
+        }
+
+        function answerZ1Quiz(chosen, correct) {
+            if (chosen === correct) {
+                playSoundEffect('success');
+                AppState.z1QuizScore++;
+                robotSay(`Chính xác! Đây là ${Z1_TRIANGLES_DATA[correct].name}.`);
+            } else {
+                playSoundEffect('error');
+                robotSay(`Chưa đúng rồi! Đây là ${Z1_TRIANGLES_DATA[correct].name}.`);
+            }
+            AppState.z1QuizStep++;
+            setTimeout(renderZ1QuizStep, 1200);
+        }
+
+        /**
+         * ============================================================================
+         * 4. KHU VỰC 2: KHÁM PHÁ ĐÁY VÀ ĐƯỜNG CAO (SGK TRANG 92–94)
+         * ============================================================================
+         */
+        let z2TriangleMesh, z2VertexHandleA, z2VertexSphereB, z2VertexSphereC;
+        let z2BaseHighlightLine, z2AltitudeLine, z2ExtensionLine, z2RightAngleSymbol, z2FootH;
+
+        function buildZone2Scene() {
+            // Bảng tọa độ phẳng dựng đứng nhẹ để dễ quan sát và kéo thả đỉnh A
+            const boardGeo = new THREE.BoxGeometry(10, 6.2, 0.2);
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+            const board = new THREE.Mesh(boardGeo, boardMat);
+            board.position.set(0, 2.3, -0.3);
+            board.receiveShadow = true;
+            zone2Group.add(board);
+
+            // Lưới ô vuông trên bảng giống vở ô li học sinh
+            const grid = new THREE.GridHelper(9.6, 16, 0x93c5fd, 0xdbeafe);
+            grid.rotation.x = Math.PI / 2;
+            grid.position.set(0, 2.3, -0.18);
+            zone2Group.add(grid);
+
+            // Mặt tam giác ABC 3D
+            const triGeo = new THREE.BufferGeometry();
+            const triMat = new THREE.MeshStandardMaterial({
+                color: 0x3b82f6,
+                transparent: true,
+                opacity: 0.78,
+                side: THREE.DoubleSide
+            });
+            z2TriangleMesh = new THREE.Mesh(triGeo, triMat);
+            zone2Group.add(z2TriangleMesh);
+
+            // Viền tam giác
+            const edgeGeo = new THREE.BufferGeometry();
+            const edgeLine = new THREE.LineLoop(edgeGeo, new THREE.LineBasicMaterial({ color: 0x1e3a8a, linewidth: 3 }));
+            z2TriangleMesh.add(edgeLine);
+            z2TriangleMesh.userData.edgeLine = edgeLine;
+
+            // Nút kéo thả đỉnh A (màu vàng nổi bật)
+            const handleGeo = new THREE.SphereGeometry(0.28, 24, 24);
+            const handleMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3 });
+            z2VertexHandleA = new THREE.Mesh(handleGeo, handleMat);
+            z2VertexHandleA.userData = { isDraggableVertexA: true };
+
+            const sphereMat = new THREE.MeshStandardMaterial({ color: 0x1e40af });
+            z2VertexSphereB = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), sphereMat);
+            z2VertexSphereC = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), sphereMat);
+            z2FootH = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+
+            zone2Group.add(z2VertexHandleA, z2VertexSphereB, z2VertexSphereC, z2FootH);
+
+            // Đường tô đậm cạnh đáy được chọn (Màu vàng cam)
+            z2BaseHighlightLine = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.07, 0.07, 1, 12),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+            );
+            zone2Group.add(z2BaseHighlightLine);
+
+            // Đường cao vuông góc (Màu đỏ rực)
+            z2AltitudeLine = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, 1, 12),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            zone2Group.add(z2AltitudeLine);
+
+            // Đường kéo dài cạnh đáy (nét đứt màu xám đậm khi góc tù ở đáy)
+            const extGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+            const extMat = new THREE.LineDashedMaterial({ color: 0x475569, dashSize: 0.2, gapSize: 0.12 });
+            z2ExtensionLine = new THREE.Line(extGeo, extMat);
+            zone2Group.add(z2ExtensionLine);
+
+            // Ký hiệu góc vuông tại chân đường cao H
+            const sqPts = [
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0.32, 0, 0),
+                new THREE.Vector3(0.32, 0.32, 0),
+                new THREE.Vector3(0, 0.32, 0)
+            ];
+            const sqGeo = new THREE.BufferGeometry().setFromPoints(sqPts);
+            z2RightAngleSymbol = new THREE.Line(sqGeo, new THREE.LineBasicMaterial({ color: 0xdc2626, linewidth: 2 }));
+            zone2Group.add(z2RightAngleSymbol);
+
+            setZ2Mode('acute');
+        }
+
+        function setZ2Mode(mode) {
+            playSoundEffect('click');
+            AppState.z2Mode = mode;
+            AppState.z2Base = 'BC';
+
+            // Cập nhật giao diện nút
+            ['acute', 'obtuse', 'right'].forEach(m => {
+                const btn = document.getElementById(`z2-mode-${m}`);
+                if (m === mode) {
+                    btn.className = "btn-3d text-left px-3 py-2 rounded-xl font-bold text-xs border-2 bg-blue-600 text-white border-blue-400";
+                } else {
+                    btn.className = "btn-3d text-left px-3 py-2 rounded-xl font-bold text-xs border-2 bg-white text-slate-700 border-slate-200";
+                }
+            });
+
+            // Thiết lập tọa độ chuẩn hình học theo từng trường hợp SGK trang 93
+            if (mode === 'acute') {
+                AppState.z2Vertices.A.set(0.4, 3.8, 0);
+                AppState.z2Vertices.B.set(-2.4, 0.8, 0);
+                AppState.z2Vertices.C.set(2.4, 0.8, 0);
+                robotSay("Đây là tam giác có hai góc nhọn ở đáy BC. Đường cao AH nằm bên trong hình tam giác.");
+            } else if (mode === 'obtuse') {
+                AppState.z2Vertices.A.set(-3.2, 3.8, 0);
+                AppState.z2Vertices.B.set(-1.2, 0.8, 0);
+                AppState.z2Vertices.C.set(2.6, 0.8, 0);
+                robotSay("Tam giác này có góc B là góc tù ở đáy BC. Ta phải kéo dài cạnh đáy BC để hạ đường cao AH nằm bên ngoài hình tam giác.");
+            } else if (mode === 'right') {
+                AppState.z2Vertices.A.set(-2.2, 3.8, 0);
+                AppState.z2Vertices.B.set(-2.2, 0.8, 0);
+                AppState.z2Vertices.C.set(2.4, 0.8, 0);
+                robotSay("Hình tam giác ABC vuông tại B! Khi đáy là BC thì cạnh góc vuông AB chính là đường cao của hình tam giác.");
+            }
+
+            setZ2Base('BC');
+            markZoneCompleted(2);
+        }
+
+        function setZ2Base(baseName) {
+            playSoundEffect('click');
+            AppState.z2Base = baseName;
+
+            ['BC', 'AB', 'AC'].forEach(b => {
+                const btn = document.getElementById(`z2-base-${b}`);
+                if (b === baseName) {
+                    btn.className = "btn-3d py-2 rounded-xl font-extrabold text-sm bg-yellow-400 text-slate-900 border-2 border-yellow-500";
+                } else {
+                    btn.className = "btn-3d py-2 rounded-xl font-extrabold text-sm bg-white text-slate-700 border-2 border-slate-200";
+                }
+            });
+
+            updateZone2Geometry();
+        }
+
+        function toggleZ2Altitude(show) {
+            playSoundEffect('click');
+            AppState.z2ShowAltitude = show;
+            updateZone2Geometry();
+        }
+
+        // Phép chiếu vuông góc chính xác từ điểm P xuống đường thẳng đi qua P1 và P2
+        function projectPointOnLine(P, P1, P2) {
+            const v = new THREE.Vector3().subVectors(P2, P1);
+            const w = new THREE.Vector3().subVectors(P, P1);
+            const lenSq = v.lengthSq();
+            if (lenSq < 0.00001) return P1.clone();
+            const t = w.dot(v) / lenSq;
+            return P1.clone().add(v.multiplyScalar(t));
+        }
+
+        function updateZone2Geometry() {
+            const { A, B, C } = AppState.z2Vertices;
+
+            // Cập nhật lưới tam giác
+            const positions = new Float32Array([
+                A.x, A.y, 0,
+                B.x, B.y, 0,
+                C.x, C.y, 0
+            ]);
+            z2TriangleMesh.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            z2TriangleMesh.geometry.computeVertexNormals();
+            z2TriangleMesh.userData.edgeLine.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            z2VertexHandleA.position.copy(A);
+            z2VertexSphereB.position.copy(B);
+            z2VertexSphereC.position.copy(C);
+
+            // Xác định đỉnh đối diện và 2 đầu mút cạnh đáy
+            let topV, baseP1, baseP2, topName, baseName;
+            if (AppState.z2Base === 'BC') {
+                topV = A; baseP1 = B; baseP2 = C; topName = 'A'; baseName = 'BC';
+            } else if (AppState.z2Base === 'AB') {
+                topV = C; baseP1 = A; baseP2 = B; topName = 'C'; baseName = 'AB';
+            } else {
+                topV = B; baseP1 = A; baseP2 = C; topName = 'B'; baseName = 'AC';
+            }
+
+            // Tô đậm cạnh đáy
+            positionCylinderBetween(z2BaseHighlightLine, baseP1, baseP2, 0.03);
+
+            // Tính chân đường cao H chính xác bằng phép chiếu vuông góc
+            const H = projectPointOnLine(topV, baseP1, baseP2);
+            const altLen = topV.distanceTo(H);
+
+            // Kiểm tra H có trùng với một trong hai đầu mút cạnh đáy không (Tam giác vuông)
+            const isCoincident = (H.distanceTo(baseP1) < 0.08 || H.distanceTo(baseP2) < 0.08);
+            const altLabel = isCoincident ? (H.distanceTo(baseP1) < 0.08 ? (baseName[0]) : (baseName[1])) : 'H';
+
+            // Cập nhật text kết luận
+            const altSegmentName = isCoincident ? `${topName}${altLabel}` : `${topName}H`;
+            document.getElementById('z2-conclusion').innerText = `${altSegmentName} là đường cao ứng với đáy ${baseName}.`;
+            document.getElementById('z2-detail').innerText = isCoincident
+                ? `Vì tam giác vuông nên cạnh góc vuông ${altSegmentName} vuông góc với đáy ${baseName} và chính là đường cao!`
+                : `Đoạn thẳng ${topName}H đi qua đỉnh ${topName} và vuông góc với cạnh đáy ${baseName} tại điểm H.`;
+
+            // Hiển thị hoặc ẩn đường cao
+            const show = AppState.z2ShowAltitude && altLen > 0.05;
+            z2AltitudeLine.visible = show;
+            z2FootH.visible = show && !isCoincident;
+            z2RightAngleSymbol.visible = show;
+
+            if (show) {
+                z2FootH.position.set(H.x, H.y, 0.05);
+                positionCylinderBetween(z2AltitudeLine, topV, H, 0.05);
+
+                // Vẽ đường nét đứt kéo dài cạnh đáy nếu H nằm ngoài đoạn [baseP1, baseP2]
+                const d1 = H.distanceTo(baseP1);
+                const d2 = H.distanceTo(baseP2);
+                const segLen = baseP1.distanceTo(baseP2);
+                if (d1 + d2 > segLen + 0.05) {
+                    const closerP = d1 < d2 ? baseP1 : baseP2;
+                    z2ExtensionLine.visible = true;
+                    z2ExtensionLine.geometry.setFromPoints([
+                        new THREE.Vector3(closerP.x, closerP.y, 0.04),
+                        new THREE.Vector3(H.x, H.y, 0.04)
+                    ]);
+                    z2ExtensionLine.computeLineDistances();
+                } else {
+                    z2ExtensionLine.visible = false;
+                }
+
+                // Dựng ký hiệu góc vuông chính xác tại H theo hướng 2 vector vuông góc
+                const dirAlt = new THREE.Vector3().subVectors(topV, H).normalize().multiplyScalar(0.32);
+                const dirBaseRef = (H.distanceTo(baseP2) > 0.2 ? baseP2 : baseP1);
+                const dirBase = new THREE.Vector3().subVectors(dirBaseRef, H).normalize().multiplyScalar(0.32);
+
+                const p0 = H.clone().add(new THREE.Vector3(0, 0, 0.06));
+                const p1 = p0.clone().add(dirBase);
+                const p2 = p1.clone().add(dirAlt);
+                const p3 = p0.clone().add(dirAlt);
+                z2RightAngleSymbol.geometry.setFromPoints([p0, p1, p2, p3]);
+            } else {
+                z2ExtensionLine.visible = false;
+            }
+        }
+
+        function positionCylinderBetween(mesh, p1, p2, zOffset = 0) {
+            const dist = p1.distanceTo(p2);
+            if (dist < 0.001) {
+                mesh.visible = false;
+                return;
+            }
+            mesh.visible = true;
+            mesh.scale.set(1, dist, 1);
+            mesh.position.set((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, zOffset);
+            const dir = new THREE.Vector3().subVectors(p2, p1).normalize();
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        }
+
+        /**
+         * ============================================================================
+         * 5. KHU VỰC 3: PHÒNG THÍ NGHIỆM CẮT GHÉP - KHÁM PHÁ CÔNG THỨC (SGK TRANG 95)
+         * ============================================================================
+         */
+        // Kích thước chuẩn toán học của thí nghiệm cắt ghép:
+        // Đáy BC = 6 đơn vị (từ x = -3 đến x = +3), chiều cao AH = 3 đơn vị (từ y = 0 đến y = 3).
+        // Chân đường cao H tại x = -0.8 (chia đáy BC thành BH = 2.2 và HC = 3.8).
+        // Tam giác 1 (ABH): đỉnh A(-0.8, 3), B(-3, 0), H(-0.8, 0). Khi xoay 180 độ quanh trung điểm AB (-1.9, 1.5), nó khớp chính xác vào tam giác NMA với N(-3, 3), M(-3, 0) -> thực tế là N(-3, 3), B(-3, 0), A(-0.8, 3)!
+        // Kiểm tra hình học:
+        // Hình chữ nhật NMCB có:
+        // - Đáy dưới: B(-3, 0) đến C(3, 0) -> dài 6.
+        // - Đỉnh trên trái N(-3, 3), trên phải M(3, 3) -> cao 3.
+        // - Tấm bìa tam giác xanh ABC: A(-0.8, 3), B(-3, 0), C(3, 0) nằm cố định ở giữa hình chữ nhật NMCB!
+        // - Phần trống bên trái của hình chữ nhật NMCB chính là tam giác NBA: N(-3, 3), B(-3, 0), A(-0.8, 3).
+        //   Ta thấy tam giác NBA có cạnh NB = 3 (= AH), NA = 2.2 (= BH), góc N = 90 độ -> bằng đúng Mảnh 1 (ABH) xoay 180 độ quanh trung điểm AB!
+        // - Phần trống bên phải của hình chữ nhật NMCB chính là tam giác MCA: M(3, 3), C(3, 0), A(-0.8, 3).
+        //   Ta thấy tam giác MCA có cạnh MC = 3 (= AH), MA = 3.8 (= HC), góc M = 90 độ -> bằng đúng Mảnh 2 (AHC) xoay 180 độ quanh trung điểm AC!
+        // HOÀN HẢO TUYỆT ĐỐI VỀ MẶT HÌNH HỌC!
+
+        let z3BlueTri, z3WhiteWhole, z3Piece1, z3Piece2, z3CutLaser, z3RectOutline, z3AltLine;
+        const Z3_TARGET_P1 = new THREE.Vector3(-1.9, 1.5, 0.08);
+        const Z3_TARGET_P2 = new THREE.Vector3(1.1, 1.5, 0.08);
+        const Z3_START_P1 = new THREE.Vector3(-3.6, 2.2, 0.15);
+        const Z3_START_P2 = new THREE.Vector3(3.6, 2.2, 0.15);
+
+        function buildZone3Scene() {
+            // Bàn thí nghiệm nghiêng nhẹ 25 độ để dễ nhìn và kéo thả trực quan
+            const tableGeo = new THREE.BoxGeometry(11.5, 6.2, 0.3);
+            const tableMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 });
+            const table = new THREE.Mesh(tableGeo, tableMat);
+            table.position.set(0, 2.2, -0.2);
+            zone3Group.add(table);
+
+            // Khung viền hình chữ nhật NMCB (hiện rõ ở bước 3 & 4)
+            const rectPts = [
+                new THREE.Vector3(-3, 0, 0.03),
+                new THREE.Vector3(3, 0, 0.03),
+                new THREE.Vector3(3, 3, 0.03),
+                new THREE.Vector3(-3, 3, 0.03),
+                new THREE.Vector3(-3, 0, 0.03)
+            ];
+            z3RectOutline = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(rectPts),
+                new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.25, gapSize: 0.15, linewidth: 2 })
+            );
+            z3RectOutline.computeLineDistances();
+            z3RectOutline.position.y = 0.7;
+            z3RectOutline.visible = false;
+            zone3Group.add(z3RectOutline);
+
+            // 1. Tấm bìa hình tam giác màu xanh ABC: A(-0.8, 3), B(-3, 0), C(3, 0)
+            const blueShape = new THREE.Shape();
+            blueShape.moveTo(-0.8, 3);
+            blueShape.lineTo(-3, 0);
+            blueShape.lineTo(3, 0);
+            blueShape.closePath();
+            const blueGeo = new THREE.ExtrudeGeometry(blueShape, { depth: 0.08, bevelEnabled: false });
+            const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 });
+            z3BlueTri = new THREE.Mesh(blueGeo, blueMat);
+            z3BlueTri.position.set(-2.3, 0.7, 0.02);
+            zone3Group.add(z3BlueTri);
+
+            // Đường cao AH trên tấm bìa xanh
+            z3AltLine = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.03, 3, 8),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            z3AltLine.position.set(-0.8, 1.5, 0.1);
+            z3BlueTri.add(z3AltLine);
+
+            // 2. Tấm bìa màu trắng nguyên vẹn ban đầu (dịch sang phải để không chồng lên tấm xanh)
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+            z3WhiteWhole = new THREE.Mesh(blueGeo.clone(), whiteMat);
+            z3WhiteWhole.position.set(3.2, 0.7, 0.02);
+            zone3Group.add(z3WhiteWhole);
+
+            // Tia laser cắt theo đường cao AH
+            z3CutLaser = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.05, 3.4, 12),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            z3CutLaser.position.set(-0.8, 1.5, 0.14);
+            z3CutLaser.visible = false;
+            z3WhiteWhole.add(z3CutLaser);
+
+            // 3. Mảnh 1 (Tam giác vuông ABH: A(-0.8, 3), B(-3, 0), H(-0.8, 0))
+            // Đặt tâm cục bộ (pivot) tại trung điểm AB (-1.9, 1.5) để xoay 180 độ khớp hoàn hảo!
+            const p1Shape = new THREE.Shape();
+            p1Shape.moveTo(1.1, 1.5);   // A relative to (-1.9, 1.5)
+            p1Shape.lineTo(-1.1, -1.5); // B relative to (-1.9, 1.5)
+            p1Shape.lineTo(1.1, -1.5);  // H relative to (-1.9, 1.5)
+            p1Shape.closePath();
+            const p1Geo = new THREE.ExtrudeGeometry(p1Shape, { depth: 0.09, bevelEnabled: false });
+            z3Piece1 = new THREE.Mesh(p1Geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }));
+            z3Piece1.userData = { pieceId: 1 };
+            // Viền mảnh 1
+            z3Piece1.add(new THREE.LineSegments(new THREE.EdgesGeometry(p1Geo), new THREE.LineBasicMaterial({ color: 0xef4444 })));
+            z3Piece1.visible = false;
+            zone3Group.add(z3Piece1);
+
+            // 4. Mảnh 2 (Tam giác vuông AHC: A(-0.8, 3), H(-0.8, 0), C(3, 0))
+            // Đặt tâm cục bộ (pivot) tại trung điểm AC (1.1, 1.5) để xoay 180 độ khớp hoàn hảo!
+            const p2Shape = new THREE.Shape();
+            p2Shape.moveTo(-1.9, 1.5);  // A relative to (1.1, 1.5)
+            p2Shape.lineTo(-1.9, -1.5); // H relative to (1.1, 1.5)
+            p2Shape.lineTo(1.9, -1.5);  // C relative to (1.1, 1.5)
+            p2Shape.closePath();
+            const p2Geo = new THREE.ExtrudeGeometry(p2Shape, { depth: 0.09, bevelEnabled: false });
+            z3Piece2 = new THREE.Mesh(p2Geo, new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25 }));
+            z3Piece2.userData = { pieceId: 2 };
+            z3Piece2.add(new THREE.LineSegments(new THREE.EdgesGeometry(p2Geo), new THREE.LineBasicMaterial({ color: 0x10b981 })));
+            z3Piece2.visible = false;
+            zone3Group.add(z3Piece2);
+        }
+
+        function z3NextStep(step) {
+            playSoundEffect('click');
+            AppState.z3Step = step;
+            document.getElementById('z3-step-badge').innerText = `Bước ${step} / 5`;
+            const titleEl = document.getElementById('z3-title');
+            const contentEl = document.getElementById('z3-content');
+            const actionEl = document.getElementById('z3-action-area');
+            const formulaCard = document.getElementById('z3-formula-card');
+
+            if (step === 1) {
+                formulaCard.classList.add('hidden');
+                z3RectOutline.visible = false;
+                z3Piece1.visible = false;
+                z3Piece2.visible = false;
+                z3WhiteWhole.visible = true;
+                z3CutLaser.visible = false;
+                AppState.z3Piece1Snapped = false;
+                AppState.z3Piece2Snapped = false;
+
+                gsap.to(z3BlueTri.position, { x: -2.3, y: 0.7, z: 0.02, duration: 0.5 });
+                gsap.to(z3WhiteWhole.position, { x: 3.2, y: 0.7, z: 0.02, duration: 0.5 });
+
+                titleEl.innerText = "Bước 1: Quan sát hai tấm bìa";
+                contentEl.innerHTML = `
+                    <p>Lấy <strong>hai tấm bìa hình tam giác</strong> (màu xanh và màu trắng) có kích thước bằng nhau.</p>
+                    <p>Trên hình tam giác <strong>ABC</strong>, ta vẽ đường cao <strong>AH</strong> vuông góc với đáy <strong>BC</strong>.</p>
+                `;
+                actionEl.innerHTML = `
+                    <button onclick="z3NextStep(2)" class="btn-3d w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3 px-4 rounded-2xl text-sm">
+                        Sang Bước 2: Cắt hình ➔
+                    </button>
+                `;
+                robotSay("Bước 1: Quan sát hai tấm bìa hình tam giác màu xanh và màu trắng bằng nhau nhé!");
+            } 
+            else if (step === 2) {
+                titleEl.innerText = "Bước 2: Cắt theo đường cao AH";
+                contentEl.innerHTML = `
+                    <p>Bây giờ, chúng ta sẽ cắt tấm bìa hình tam giác màu trắng theo đường cao <strong>AH</strong> thành hai mảnh hình tam giác nhỏ (đánh số <strong>1</strong> và <strong>2</strong>).</p>
+                `;
+                actionEl.innerHTML = `
+                    <button onclick="performZ3Cut()" class="btn-3d pulse-btn w-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 px-4 rounded-2xl text-sm flex items-center justify-center gap-2">
+                        ✂️ CẮT THEO ĐƯỜNG CAO
+                    </button>
+                `;
+                robotSay("Hãy nhấn nút Cắt theo đường cao để chia tấm bìa trắng thành hai mảnh!");
+            } 
+            else if (step === 3) {
+                // Đưa tấm bìa xanh vào giữa khung hình chữ nhật NMCB
+                z3RectOutline.visible = true;
+                gsap.to(z3BlueTri.position, { x: 0, y: 0.7, z: 0.02, duration: 0.6 });
+
+                titleEl.innerText = "Bước 3: Ghép thành hình chữ nhật NMCB";
+                contentEl.innerHTML = `
+                    <p>Hãy <strong>kéo thả mảnh 1 (viền đỏ) và mảnh 2 (viền xanh lá)</strong> ghép vào hai bên của tấm bìa tam giác xanh để tạo thành <strong>hình chữ nhật NMCB</strong>!</p>
+                    <div class="bg-yellow-50 border border-yellow-300 p-2.5 rounded-xl text-xs font-bold text-amber-900">
+                        💡 Mẹo: Bạn có thể nhấn nút "Xoay mảnh 180°" nếu cần đổi chiều mảnh bìa trước khi kéo ghép!
+                    </div>
+                `;
+                actionEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <button onclick="rotateZ3Piece(1)" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold py-2 px-2 rounded-xl text-xs border border-rose-300">
+                            🔄 Xoay Mảnh 1
+                        </button>
+                        <button onclick="rotateZ3Piece(2)" class="btn-3d bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold py-2 px-2 rounded-xl text-xs border border-emerald-300">
+                            🔄 Xoay Mảnh 2
+                        </button>
+                    </div>
+                    <button onclick="autoSnapZ3Hint()" class="btn-3d w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-3 rounded-xl text-xs">
+                        ✨ Gợi ý vị trí ghép
+                    </button>
+                `;
+                robotSay("Bây giờ hãy kéo mảnh 1 và mảnh 2 vào hai khoảng trống bên trái và bên phải tấm bìa xanh để ghép thành hình chữ nhật NMCB nhé!");
+            } 
+            else if (step === 4) {
+                titleEl.innerText = "Bước 4: Quan sát hình chữ nhật NMCB";
+                contentEl.innerHTML = `
+                    <div class="bg-blue-50 p-3 rounded-2xl border border-blue-200 space-y-1.5 text-xs sm:text-sm">
+                        <p>✅ Hình chữ nhật <strong>NMCB</strong> có chiều dài bằng độ dài đáy <strong>BC</strong> của hình tam giác ABC.</p>
+                        <p>✅ Hình chữ nhật <strong>NMCB</strong> có chiều rộng bằng chiều cao <strong>AH</strong> của hình tam giác ABC.</p>
+                        <p>✅ Diện tích hình chữ nhật NMCB là: <strong>BC × AH</strong>.</p>
+                        <p>✅ Diện tích hình chữ nhật NMCB <strong>gấp 2 lần</strong> diện tích hình tam giác ABC.</p>
+                    </div>
+                    <p class="font-extrabold text-blue-900 mt-2">❓ Vậy diện tích hình tam giác ABC là bao nhiêu?</p>
+                `;
+                actionEl.innerHTML = `
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="checkZ3FormulaAnswer(false)" class="btn-3d bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold py-2 px-3 rounded-xl text-xs text-left">
+                            A. BC × AH
+                        </button>
+                        <button onclick="checkZ3FormulaAnswer(true)" class="btn-3d bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold py-2 px-3 rounded-xl text-xs text-left">
+                            B. (BC × AH) : 2
+                        </button>
+                        <button onclick="checkZ3FormulaAnswer(false)" class="btn-3d bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold py-2 px-3 rounded-xl text-xs text-left">
+                            C. (BC + AH) × 2
+                        </button>
+                    </div>
+                `;
+                robotSay("Tuyệt vời! Bạn đã ghép thành công hình chữ nhật NMCB. Diện tích hình chữ nhật gấp 2 lần diện tích hình tam giác ABC. Vậy diện tích hình tam giác ABC tính như thế nào?");
+            } 
+            else if (step === 5) {
+                formulaCard.classList.remove('hidden');
+                gsap.fromTo(formulaCard, { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.5)" });
+
+                titleEl.innerText = "Bước 5: Rút ra quy tắc tính diện tích";
+                contentEl.innerHTML = `
+                    <p class="text-emerald-700 font-bold">🎉 Chúc mừng bạn đã tự khám phá ra công thức tính diện tích hình tam giác!</p>
+                    <p>Hãy đọc kỹ quy tắc và công thức ở bảng bên phải màn hình để ghi nhớ nhé.</p>
+                `;
+                actionEl.innerHTML = `
+                    <button onclick="switchZone(4)" class="btn-3d w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-4 rounded-2xl text-sm">
+                        🧮 Sang Khu vực 4: Máy tính 3D ➔
+                    </button>
+                `;
+                markZoneCompleted(3);
+                spawnConfetti();
+                robotSay("Muốn tính diện tích hình tam giác ta lấy độ dài đáy nhân với chiều cao (cùng một đơn vị đo) rồi chia cho 2. Công thức: S bằng mở ngoặc a nhân h đóng ngoặc chia 2!");
+            }
+        }
+
+        function performZ3Cut() {
+            playSoundEffect('cut');
+            z3CutLaser.visible = true;
+            gsap.fromTo(z3CutLaser.scale, { y: 0.01 }, {
+                y: 1,
+                duration: 0.45,
+                onComplete: () => {
+                    z3WhiteWhole.visible = false;
+                    z3CutLaser.visible = false;
+
+                    // Hiện 2 mảnh cắt tách ra và tự động xoay sẵn góc 180 độ (hoặc cho học sinh xoay/kéo)
+                    z3Piece1.visible = true;
+                    z3Piece2.visible = true;
+
+                    // Đặt mảnh 1 ở bên trái, mảnh 2 ở bên phải, đã xoay 180 độ để học sinh dễ nhận ra hình dạng ghép
+                    z3Piece1.position.set(1.5, 2.2, 0.15);
+                    z3Piece1.rotation.z = Math.PI;
+                    z3Piece2.position.set(3.2, 2.2, 0.15);
+                    z3Piece2.rotation.z = Math.PI;
+
+                    gsap.to(z3Piece1.position, { x: Z3_START_P1.x, y: Z3_START_P1.y, z: Z3_START_P1.z, duration: 0.6, ease: "back.out(1.2)" });
+                    gsap.to(z3Piece2.position, { x: Z3_START_P2.x, y: Z3_START_P2.y, z: Z3_START_P2.z, duration: 0.6, ease: "back.out(1.2)" });
+
+                    setTimeout(() => z3NextStep(3), 700);
+                }
+            });
+        }
+
+        function rotateZ3Piece(id) {
+            playSoundEffect('click');
+            const piece = (id === 1) ? z3Piece1 : z3Piece2;
+            if ((id === 1 && AppState.z3Piece1Snapped) || (id === 2 && AppState.z3Piece2Snapped)) return;
+            gsap.to(piece.rotation, { z: piece.rotation.z + Math.PI, duration: 0.35 });
+        }
+
+        function autoSnapZ3Hint() {
+            playSoundEffect('click');
+            if (!AppState.z3Piece1Snapped) {
+                gsap.to(z3Piece1.position, { x: -2.4, y: 2.3, z: 0.25, duration: 0.3, yoyo: true, repeat: 1 });
+                robotSay("Gợi ý: Kéo mảnh 1 màu trắng viền đỏ vào góc trống bên trái của tam giác xanh!");
+            } else if (!AppState.z3Piece2Snapped) {
+                gsap.to(z3Piece2.position, { x: 1.6, y: 2.3, z: 0.25, duration: 0.3, yoyo: true, repeat: 1 });
+                robotSay("Gợi ý: Kéo mảnh 2 màu trắng viền xanh lá vào góc trống bên phải của tam giác xanh!");
+            }
+        }
+
+        function checkZ3PieceDrop(piece) {
+            const id = piece.userData.pieceId;
+            // Đích thực tế trong không gian thế giới (cộng thêm offset y = 0.7 của bàn)
+            const target = (id === 1)
+                ? new THREE.Vector3(Z3_TARGET_P1.x, Z3_TARGET_P1.y + 0.7, Z3_TARGET_P1.z)
+                : new THREE.Vector3(Z3_TARGET_P2.x, Z3_TARGET_P2.y + 0.7, Z3_TARGET_P2.z);
+
+            const start = (id === 1) ? Z3_START_P1 : Z3_START_P2;
+
+            // Kiểm tra góc xoay đúng (bội số lẻ của PI) và khoảng cách đủ gần
+            const normRot = Math.abs(Math.round(piece.rotation.z / Math.PI)) % 2 === 1;
+            const dist = piece.position.distanceTo(target);
+
+            if (dist < 1.35 && normRot) {
+                playSoundEffect('success');
+                gsap.to(piece.position, { x: target.x, y: target.y, z: 0.04, duration: 0.25 });
+                if (id === 1) AppState.z3Piece1Snapped = true;
+                if (id === 2) AppState.z3Piece2Snapped = true;
+
+                if (AppState.z3Piece1Snapped && AppState.z3Piece2Snapped) {
+                    setTimeout(() => z3NextStep(4), 600);
+                } else {
+                    robotSay(`Chính xác! Mảnh ${id} đã khớp hoàn hảo. Hãy ghép nốt mảnh còn lại nhé!`);
+                }
+            } else {
+                playSoundEffect('error');
+                gsap.to(piece.position, { x: start.x, y: start.y, z: start.z, duration: 0.4, ease: "back.out(1.4)" });
+                robotSay(!normRot
+                    ? `Mảnh ${id} đang bị ngược chiều rồi, hãy nhấn nút Xoay Mảnh ${id} trước khi ghép nhé!`
+                    : `Chưa đúng vị trí rồi! Hãy kéo mảnh ${id} vào phần khung nét đứt màu vàng nhé!`
+                );
+            }
+        }
+
+        function checkZ3FormulaAnswer(isCorrect) {
+            if (isCorrect) {
+                playSoundEffect('success');
+                z3NextStep(5);
+            } else {
+                playSoundEffect('error');
+                robotSay("Chưa chính xác! Hãy nhớ: Diện tích hình chữ nhật NMCB là BC × AH và gấp 2 lần diện tích hình tam giác ABC.");
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. KHU VỰC 4: MÁY TÍNH DIỆN TÍCH HÌNH TAM GIÁC 3D
+         * ============================================================================
+         */
+        let z4TriMesh, z4BaseLine, z4AltLine, z4RightSymbol;
+
+        function buildZone4Scene() {
+            // Đế máy tính 3D
+            const baseGeo = new THREE.BoxGeometry(9.5, 0.3, 5.5);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            base.position.set(0, 0.15, 0);
+            zone4Group.add(base);
+
+            // Lưới đo đạc trên mặt máy tính
+            const grid = new THREE.GridHelper(9, 18, 0x38bdf8, 0x334155);
+            grid.position.set(0, 0.31, 0);
+            zone4Group.add(grid);
+
+            // Hình tam giác 3D dựng đứng trên bệ
+            const triGeo = new THREE.BufferGeometry();
+            const triMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                transparent: true,
+                opacity: 0.85,
+                side: THREE.DoubleSide
+            });
+            z4TriMesh = new THREE.Mesh(triGeo, triMat);
+            z4TriMesh.position.y = 0.35;
+            zone4Group.add(z4TriMesh);
+
+            z4BaseLine = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, 1, 12),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            z4AltLine = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.05, 1, 12),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            z4RightSymbol = new THREE.Line(
+                new THREE.BufferGeometry(),
+                new THREE.LineBasicMaterial({ color: 0xef4444, linewidth: 2 })
+            );
+
+            zone4Group.add(z4BaseLine, z4AltLine, z4RightSymbol);
+            updateZone4Calculation();
+        }
+
+        function setZ4Unit(u) {
+            playSoundEffect('click');
+            AppState.z4Unit = u;
+            ['cm', 'dm', 'm'].forEach(unit => {
+                const btn = document.getElementById(`z4-unit-${unit}`);
+                btn.className = (unit === u)
+                    ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white"
+                    : "px-3 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-700";
+            });
+            document.querySelectorAll('.z4-unit-label').forEach(el => el.innerText = u);
+            updateZone4Calculation();
+        }
+
+        function updateZ4FromSlider() {
+            AppState.z4Base = parseFloat(document.getElementById('z4-slider-a').value);
+            AppState.z4Height = parseFloat(document.getElementById('z4-slider-h').value);
+            document.getElementById('z4-input-a').value = AppState.z4Base;
+            document.getElementById('z4-input-h').value = AppState.z4Height;
+            updateZone4Calculation();
+        }
+
+        function updateZ4FromInput() {
+            let a = parseFloat(document.getElementById('z4-input-a').value);
+            let h = parseFloat(document.getElementById('z4-input-h').value);
+            if (isNaN(a) || a <= 0) a = 1;
+            if (isNaN(h) || h <= 0) h = 1;
+            if (a > 50) a = 50;
+            if (h > 50) h = 50;
+            AppState.z4Base = a;
+            AppState.z4Height = h;
+            document.getElementById('z4-slider-a').value = Math.min(a, 20);
+            document.getElementById('z4-slider-h').value = Math.min(h, 20);
+            updateZone4Calculation();
+        }
+
+        function generateRandomZ4() {
+            playSoundEffect('click');
+            const pairs = [
+                [4, 3, 'cm'], [5, 8, 'dm'], [10, 8, 'cm'], [6, 5, 'm'], [12, 7, 'cm'], [9, 4, 'dm']
+            ];
+            const pick = pairs[Math.floor(Math.random() * pairs.length)];
+            AppState.z4Base = pick[0];
+            AppState.z4Height = pick[1];
+            document.getElementById('z4-input-a').value = pick[0];
+            document.getElementById('z4-input-h').value = pick[1];
+            document.getElementById('z4-slider-a').value = pick[0];
+            document.getElementById('z4-slider-h').value = pick[1];
+            setZ4Unit(pick[2]);
+            robotSay(`Bài toán mới: Đáy a bằng ${pick[0]} ${pick[2]}, chiều cao h bằng ${pick[1]} ${pick[2]}. Hãy quan sát cách tính nhé!`);
+        }
+
+        function updateZone4Calculation() {
+            const a = AppState.z4Base;
+            const h = AppState.z4Height;
+            const u = AppState.z4Unit;
+            const prod = +(a * h).toFixed(2);
+            const area = +(prod / 2).toFixed(2);
+
+            document.getElementById('z4-step-sub').innerText = `2. Thay số: S = (${a} × ${h}) : 2`;
+            document.getElementById('z4-step-mul').innerText = `3. Tính tích: S = ${prod} : 2`;
+            document.getElementById('z4-step-res').innerText = `Diện tích S = ${area} ${u}²`;
+
+            // Quy đổi tỷ lệ hiển thị 3D (tối đa rộng 7.5, cao 4.5)
+            const scaleFactor = Math.min(7.2 / Math.max(a, 6), 4.4 / Math.max(h, 4));
+            const visualA = Math.max(1.2, Math.min(7.5, a * scaleFactor));
+            const visualH = Math.max(1.0, Math.min(4.6, h * scaleFactor));
+
+            const B = new THREE.Vector3(-visualA / 2, 0.35, 0);
+            const C = new THREE.Vector3(visualA / 2, 0.35, 0);
+            const A = new THREE.Vector3(-visualA * 0.1, 0.35 + visualH, 0);
+            const H = new THREE.Vector3(-visualA * 0.1, 0.35, 0);
+
+            const pos = new Float32Array([
+                A.x, A.y - 0.35, 0,
+                B.x, 0, 0,
+                C.x, 0, 0
+            ]);
+            z4TriMesh.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            z4TriMesh.geometry.computeVertexNormals();
+
+            positionCylinderBetween(z4BaseLine, B, C, 0.03);
+            positionCylinderBetween(z4AltLine, A, H, 0.04);
+
+            // Ký hiệu góc vuông tại H
+            const sq = 0.25;
+            z4RightSymbol.geometry.setFromPoints([
+                new THREE.Vector3(H.x, H.y, 0.05),
+                new THREE.Vector3(H.x + sq, H.y, 0.05),
+                new THREE.Vector3(H.x + sq, H.y + sq, 0.05),
+                new THREE.Vector3(H.x, H.y + sq, 0.05)
+            ]);
+
+            markZoneCompleted(4);
+        }
+
+        /**
+         * ============================================================================
+         * 7. KHU VỰC 5: ĐẤU TRƯỜNG CHINH PHỤC (3 CẤP ĐỘ THEO SGK TRANG 96–97)
+         * ============================================================================
+         */
+        const Z5_QUESTIONS = {
+            1: [ // Cấp độ 1: Nhận biết
+                {
+                    tag: "Cấp 1 • Nhận biết",
+                    q: "Hình tam giác có một góc vuông gọi là hình gì?",
+                    options: ["Hình tam giác nhọn", "Hình tam giác vuông", "Hình tam giác tù", "Hình tam giác đều"],
+                    correct: 1,
+                    hint: "Hãy nhớ lại tên gọi dựa theo góc đặc biệt có số đo 90°.",
+                    explain: "Theo SGK trang 91: Hình tam giác có một góc vuông gọi là hình tam giác vuông."
+                },
+                {
+                    tag: "Cấp 1 • Nhận biết",
+                    q: "Hình tam giác đều có đặc điểm nào sau đây?",
+                    options: ["Có 1 góc tù", "Có 2 cạnh bằng nhau", "Có 3 cạnh bằng nhau và 3 góc đều bằng 60°", "Có 1 góc vuông"],
+                    correct: 2,
+                    hint: "Chữ 'đều' có nghĩa là tất cả các cạnh và các góc đều bằng nhau.",
+                    explain: "Hình tam giác đều có 3 cạnh bằng nhau và 3 góc bằng nhau, mỗi góc bằng 60°."
+                },
+                {
+                    tag: "Cấp 1 • Nhận biết",
+                    q: "Trong hình tam giác ABC, đoạn thẳng AH đi qua đỉnh A và vuông góc với cạnh đáy BC tại H thì AH được gọi là gì?",
+                    options: ["Cạnh bên", "Đường cao ứng với đáy BC", "Cạnh đáy", "Đường chéo"],
+                    correct: 1,
+                    hint: "Đoạn thẳng hạ từ đỉnh vuông góc xuống cạnh đối diện gọi là đường gì?",
+                    explain: "AH đi qua đỉnh A và vuông góc với đáy BC nên AH là đường cao ứng với đáy BC."
+                }
+            ],
+            2: [ // Cấp độ 2: Thông hiểu
+                {
+                    tag: "Cấp 2 • Thông hiểu",
+                    q: "Công thức tính diện tích hình tam giác có độ dài đáy a và chiều cao h (cùng đơn vị đo) là gì?",
+                    options: ["S = a × h", "S = (a + h) × 2", "S = (a × h) : 2", "S = (a × h) × 2"],
+                    correct: 2,
+                    hint: "Diện tích hình tam giác bằng một nửa diện tích hình chữ nhật có cùng đáy và chiều cao.",
+                    explain: "Muốn tính diện tích hình tam giác ta lấy độ dài đáy nhân với chiều cao rồi chia cho 2: S = (a × h) : 2."
+                },
+                {
+                    tag: "Cấp 2 • Thông hiểu",
+                    q: "Từ hai hình tam giác bằng nhau, ta cắt một hình theo đường cao rồi ghép vào hình còn lại để được hình chữ nhật NMCB. Diện tích hình chữ nhật NMCB gấp mấy lần diện tích hình tam giác ban đầu?",
+                    options: ["Gấp 2 lần", "Gấp 3 lần", "Gấp 4 lần", "Bằng nhau"],
+                    correct: 0,
+                    hint: "Hình chữ nhật NMCB được ghép từ mấy tấm bìa hình tam giác bằng nhau?",
+                    explain: "Hình chữ nhật NMCB được ghép bởi 2 hình tam giác bằng nhau nên diện tích gấp 2 lần diện tích hình tam giác."
+                },
+                {
+                    tag: "Cấp 2 • Thông hiểu",
+                    q: "Điều kiện bắt buộc về đơn vị đo của độ dài đáy a và chiều cao h khi tính diện tích hình tam giác là gì?",
+                    options: ["Phải cùng đơn vị đo", "Đáy tính bằng cm, chiều cao tính bằng m", "Không cần quan tâm đơn vị", "Đơn vị nào cũng được"],
+                    correct: 0,
+                    hint: "Nếu đáy là dm và chiều cao là cm thì ta phải đổi trước khi nhân.",
+                    explain: "Độ dài đáy và chiều cao phải có cùng một đơn vị đo trước khi áp dụng công thức."
+                }
+            ],
+            3: [ // Cấp độ 3: Vận dụng (Bài tập SGK trang 96–97)
+                {
+                    tag: "SGK Trang 96 • Bài 1",
+                    q: "Bài 1: Tính diện tích hình tam giác có độ dài đáy là 4 cm và chiều cao là 3 cm.",
+                    options: ["12 cm²", "6 cm²", "7 cm²", "6 cm"],
+                    correct: 1,
+                    hint: "Áp dụng công thức S = (4 × 3) : 2 và chú ý đơn vị diện tích là cm².",
+                    explain: "Diện tích hình tam giác là: (4 × 3) : 2 = 6 (cm²)."
+                },
+                {
+                    tag: "SGK Trang 96 • Bài 2",
+                    q: "Bài 2: Tính diện tích hình tam giác có độ dài đáy là 5 dm và chiều cao là 8 dm.",
+                    options: ["40 dm²", "20 dm", "20 dm²", "13 dm²"],
+                    correct: 2,
+                    hint: "Lấy độ dài đáy 5 dm nhân chiều cao 8 dm rồi chia cho 2.",
+                    explain: "Diện tích hình tam giác là: (5 × 8) : 2 = 20 (dm²)."
+                },
+                {
+                    tag: "SGK Trang 97 • Bài 3",
+                    q: "Bài 3: Một hình tam giác có độ dài đáy 10 cm và chiều cao 8 cm. Chọn diện tích đúng:",
+                    options: ["A. 80 cm²", "B. 40 cm", "C. 40 cm²", "D. 80 cm"],
+                    correct: 2,
+                    hint: "(10 × 8) : 2 = 40. Nhớ chọn đáp án có đơn vị diện tích cm² nhé!",
+                    explain: "Đáp án đúng là C. 40 cm² vì (10 × 8) : 2 = 40 (cm²)."
+                },
+                {
+                    tag: "SGK Trang 97 • Bài 4",
+                    q: "Bài 4: Một hình tam giác có độ dài đáy 2 dm và chiều cao 20 cm. Chọn đáp án đúng:",
+                    options: ["A. 20 dm²", "B. 20 cm²", "C. 2 cm²", "D. 2 dm²"],
+                    correct: 3,
+                    hint: "Chú ý đổi 20 cm = 2 dm (hoặc 2 dm = 20 cm) để cùng đơn vị đo rồi mới tính!",
+                    explain: "Đổi 20 cm = 2 dm. Diện tích hình tam giác là: (2 × 2) : 2 = 2 (dm²). Đáp án đúng là D."
+                }
+            ]
+        };
+
+        function buildZone5Scene() {
+            // Cúp vàng 3D xoay lấp lánh phía sau bảng đấu trường
+            const cupGroup = new THREE.Group();
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 0.4, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.0, 16), goldMat);
+            stem.position.y = 0.7;
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.5, 1.3, 24), goldMat);
+            bowl.position.y = 1.7;
+            cupGroup.add(base, stem, bowl);
+            cupGroup.position.set(4.8, 1.0, -1.5);
+            zone5Group.add(cupGroup);
+            zone5Group.userData.cup = cupGroup;
+        }
+
+        function setZ5Level(lvl) {
+            playSoundEffect('click');
+            AppState.z5Level = lvl;
+            AppState.z5Index = 0;
+            AppState.z5Answered = false;
+
+            [1, 2, 3].forEach(l => {
+                const btn = document.getElementById(`z5-lvl-${l}`);
+                btn.className = (l === lvl)
+                    ? "btn-3d px-3 py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white"
+                    : "btn-3d px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-700";
+            });
+
+            renderZ5Question();
+        }
+
+        function renderZ5Question() {
+            const list = Z5_QUESTIONS[AppState.z5Level];
+            if (AppState.z5Index >= list.length) {
+                document.getElementById('z5-question').innerText = `🎉 Chúc mừng bạn đã hoàn thành Cấp độ ${AppState.z5Level}!`;
+                document.getElementById('z5-options').innerHTML = `
+                    <button onclick="setZ5Level(${AppState.z5Level < 3 ? AppState.z5Level + 1 : 1})" class="btn-3d col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-5 rounded-2xl text-sm">
+                        ${AppState.z5Level < 3 ? `🚀 Chinh phục Cấp độ ${AppState.z5Level + 1}` : '🔄 Chơi lại từ Cấp độ 1'}
+                    </button>
+                `;
+                document.getElementById('z5-feedback').className = "p-4 rounded-2xl text-sm font-bold bg-yellow-100 text-amber-900 border border-yellow-300 mb-2";
+                document.getElementById('z5-feedback').innerText = `Tổng điểm hiện tại của bạn là: ${AppState.z5Score} điểm. Bạn giỏi lắm!`;
+                document.getElementById('z5-feedback').classList.remove('hidden');
+                document.getElementById('z5-next-btn').classList.add('hidden');
+                markZoneCompleted(5);
+                spawnConfetti();
+                robotSay("Xuất sắc! Bạn đã hoàn thành thử thách trên Đấu trường Chinh phục!");
+                return;
+            }
+
+            const qObj = list[AppState.z5Index];
+            AppState.z5Answered = false;
+            document.getElementById('z5-q-num').innerText = `Câu hỏi ${AppState.z5Index + 1} / ${list.length}`;
+            document.getElementById('z5-q-tag').innerText = qObj.tag;
+            document.getElementById('z5-question').innerText = qObj.q;
+            document.getElementById('z5-feedback').classList.add('hidden');
+            document.getElementById('z5-next-btn').classList.add('hidden');
+
+            document.getElementById('z5-options').innerHTML = qObj.options.map((opt, idx) => `
+                <button onclick="answerZ5(${idx})" id="z5-opt-${idx}" class="btn-3d bg-white hover:bg-blue-50 border-2 border-slate-200 text-slate-800 font-bold py-3 px-4 rounded-2xl text-sm text-left transition">
+                    ${opt}
+                </button>
+            `).join('');
+        }
+
+        function answerZ5(chosenIdx) {
+            if (AppState.z5Answered) return;
+            const list = Z5_QUESTIONS[AppState.z5Level];
+            const qObj = list[AppState.z5Index];
+            const fb = document.getElementById('z5-feedback');
+            const chosenBtn = document.getElementById(`z5-opt-${chosenIdx}`);
+
+            if (chosenIdx === qObj.correct) {
+                playSoundEffect('success');
+                AppState.z5Answered = true;
+                AppState.z5Score += 10;
+                document.getElementById('z5-score').innerText = AppState.z5Score;
+
+                chosenBtn.className = "btn-3d bg-emerald-500 border-2 border-emerald-300 text-white font-extrabold py-3 px-4 rounded-2xl text-sm text-left";
+                fb.className = "p-3.5 rounded-2xl text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-300 mb-3";
+                fb.innerHTML = `✅ <strong>Chính xác! (+10 điểm)</strong><br>${qObj.explain}`;
+                fb.classList.remove('hidden');
+                document.getElementById('z5-next-btn').classList.remove('hidden');
+                spawnConfetti();
+                robotSay("Hoan hô! Câu trả lời hoàn toàn chính xác!");
+            } else {
+                playSoundEffect('error');
+                chosenBtn.className = "btn-3d bg-rose-100 border-2 border-rose-400 text-rose-900 font-bold py-3 px-4 rounded-2xl text-sm text-left";
+                fb.className = "p-3.5 rounded-2xl text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-300 mb-3";
+                fb.innerHTML = `💡 <strong>Chưa đúng rồi! Gợi ý cho bạn:</strong> ${qObj.hint}`;
+                fb.classList.remove('hidden');
+                robotSay("Gần đúng rồi! Hãy đọc kỹ gợi ý và chọn lại đáp án nhé!");
+            }
+        }
+
+        function nextZ5Question() {
+            playSoundEffect('click');
+            AppState.z5Index++;
+            renderZ5Question();
+        }
+
+        /**
+         * ============================================================================
+         * 8. ĐIỀU HƯỚNG GIỮA CÁC KHU VỰC & VÒNG LẶP CẬP NHẬT NHÃN 3D
+         * ============================================================================
+         */
+        function enterLab() {
+            playSoundEffect('success');
+            switchZone(1);
+        }
+
+        function goHome() {
+            playSoundEffect('click');
+            AppState.currentZone = 0;
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('app-ui').classList.add('hidden');
+            showOnlyGroup(homeGroup);
+            gsap.to(camera.position, { x: 0, y: 4.5, z: getResponsiveCameraZ(11), duration: 0.8 });
+            controls.target.set(0, 1.5, 0);
+            controls.enabled = true;
+        }
+
+        function switchZone(zoneNum) {
+            playSoundEffect('click');
+            AppState.currentZone = zoneNum;
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('app-ui').classList.remove('hidden');
+
+            // Mở lại bảng điều khiển mỗi khi chuyển khu vực trên mobile
+            AppState.mobilePanelsCollapsed = false;
+            const wrapper = document.getElementById('panels-wrapper');
+            const toggleBtn = document.getElementById('mobile-toggle-panels-btn');
+            if (wrapper) wrapper.classList.remove('mobile-sheet-collapsed');
+            if (toggleBtn) {
+                toggleBtn.innerText = '👁️ Ẩn bảng';
+                toggleBtn.classList.remove('bg-emerald-500');
+                toggleBtn.classList.add('bg-sky-500');
+            }
+
+            // Cập nhật trạng thái tab trên thanh điều hướng
+            for (let i = 1; i <= 5; i++) {
+                const tab = document.getElementById(`nav-${i}`);
+                const panel = document.getElementById(`panel-zone-${i}`);
+                if (i === zoneNum) {
+                    tab.className = "zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-yellow-400 text-slate-900 shadow";
+                    panel.classList.remove('hidden');
+                } else {
+                    tab.className = "zone-tab shrink-0 flex-1 md:flex-initial px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white/80 hover:bg-white/10";
+                    panel.classList.add('hidden');
+                }
+            }
+
+            const badges = [
+                "",
+                "Khu vực 1: Nhận diện tam giác",
+                "Khu vực 2: Đáy và đường cao",
+                "Khu vực 3: Cắt ghép công thức",
+                "Khu vực 4: Máy tính diện tích 3D",
+                "Khu vực 5: Đấu trường chinh phục"
+            ];
+            document.getElementById('zone-badge').innerText = badges[zoneNum];
+
+            // Thiết lập góc nhìn Camera và Scene phù hợp từng khu vực & kích thước thiết bị
+            if (zoneNum === 1) {
+                showOnlyGroup(zone1Group);
+                controls.enabled = true;
+                gsap.to(camera.position, { x: 0, y: 3.5, z: getResponsiveCameraZ(10.5), duration: 0.7 });
+                controls.target.set(getResponsiveTargetX(0), getResponsiveTargetY(2.0), 0);
+                robotSay("Chào mừng đến Khu vực 1! Hãy nhấn vào từng mô hình hình tam giác 3D để xem đặc điểm của nó hoặc thử sức với trò chơi đố vui!");
+            } else if (zoneNum === 2) {
+                showOnlyGroup(zone2Group);
+                controls.enabled = false; // Khóa xoay camera để dễ kéo thả đỉnh A chính xác
+                const tx = getResponsiveTargetX(0);
+                gsap.to(camera.position, { x: tx, y: 2.3, z: getResponsiveCameraZ(9.2), duration: 0.7 });
+                controls.target.set(tx, getResponsiveTargetY(2.3), 0);
+                updateZone2Geometry();
+                robotSay("Đây là Khu vực 2: Khám phá đáy và đường cao. Bạn hãy chọn cạnh đáy và thử kéo đỉnh A màu vàng để quan sát đường cao thay đổi nhé!");
+            } else if (zoneNum === 3) {
+                showOnlyGroup(zone3Group);
+                controls.enabled = false; // Khóa xoay camera để thao tác cắt ghép 3D chính xác
+                const aspect = window.innerWidth / window.innerHeight;
+                const z3TargetX = (aspect >= 1.1) ? -1.4 : 0;
+                gsap.to(camera.position, { x: z3TargetX, y: 2.3, z: getResponsiveCameraZ(10.8), duration: 0.7 });
+                controls.target.set(z3TargetX, getResponsiveTargetY(2.2), 0);
+                z3NextStep(1);
+            } else if (zoneNum === 4) {
+                showOnlyGroup(zone4Group);
+                controls.enabled = true;
+                const tx = getResponsiveTargetX(0);
+                gsap.to(camera.position, { x: tx, y: 3.2, z: getResponsiveCameraZ(9.5), duration: 0.7 });
+                controls.target.set(tx, getResponsiveTargetY(2.0), 0);
+                updateZone4Calculation();
+                robotSay("Chào mừng đến Máy tính diện tích 3D! Hãy thay đổi độ dài đáy a và chiều cao h để xem hình tam giác biến đổi và tính diện tích tự động!");
+            } else if (zoneNum === 5) {
+                showOnlyGroup(zone5Group);
+                controls.enabled = true;
+                gsap.to(camera.position, { x: 0, y: 3.0, z: getResponsiveCameraZ(10.0), duration: 0.7 });
+                controls.target.set(0, 2.0, 0);
+                setZ5Level(AppState.z5Level);
+                robotSay("Chào mừng đến Đấu trường Chinh phục! Hãy hoàn thành cả 3 cấp độ để giành cúp vàng toán học nhé!");
+            }
+        }
+
+        function resetCurrentZone() {
+            playSoundEffect('click');
+            const z = AppState.currentZone;
+            if (z === 1) {
+                z1Meshes.forEach(obj => {
+                    gsap.to(obj.holder.position, { x: obj.basePos.x, y: obj.basePos.y, z: obj.basePos.z, duration: 0.4 });
+                    gsap.to(obj.mesh.scale, { x: 1, y: 1, z: 1, duration: 0.4 });
+                });
+                AppState.z1SelectedIndex = -1;
+                document.getElementById('z1-title').innerText = "Chọn một hình tam giác 3D";
+                document.getElementById('z1-desc').innerText = "Nhấn vào một trong 4 mô hình tam giác trên bàn thí nghiệm để phóng to và xem đặc điểm góc, cạnh của nó!";
+            } else if (z === 2) {
+                setZ2Mode('acute');
+            } else if (z === 3) {
+                z3NextStep(1);
+            } else if (z === 4) {
+                AppState.z4Base = 4; AppState.z4Height = 3;
+                document.getElementById('z4-input-a').value = 4;
+                document.getElementById('z4-input-h').value = 3;
+                document.getElementById('z4-slider-a').value = 4;
+                document.getElementById('z4-slider-h').value = 3;
+                setZ4Unit('cm');
+            } else if (z === 5) {
+                AppState.z5Score = 0;
+                document.getElementById('z5-score').innerText = "0";
+                setZ5Level(1);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 9. XỬ LÝ TƯƠNG TÁC CHUỘT / CẢM ỨNG (RAYCASTING & KÉO THẢ 3D)
+         * ============================================================================
+         */
+        function updatePointerCoords(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function onPointerDown(e) {
+            updatePointerCoords(e);
+            raycaster.setFromCamera(pointer, camera);
+
+            // Tương tác Zone 1: Click/Chạm chọn hình tam giác 3D
+            if (AppState.currentZone === 1) {
+                const meshes = z1Meshes.map(m => m.mesh);
+                const hits = raycaster.intersectObjects(meshes, false);
+                if (hits.length > 0) {
+                    const idx = hits[0].object.userData.zone1Index;
+                    if (idx !== undefined) selectZ1Triangle(idx);
+                }
+            }
+
+            // Tương tác Zone 2: Kéo đỉnh A (hỗ trợ vùng chạm rộng hơn trên màn hình cảm ứng)
+            if (AppState.currentZone === 2) {
+                const hits = raycaster.intersectObject(z2VertexHandleA, false);
+                const screenHandle = projectToScreen(AppState.z2Vertices.A);
+                const touchDist = Math.hypot(e.clientX - screenHandle.x, e.clientY - screenHandle.y);
+                if (hits.length > 0 || touchDist < 42) {
+                    AppState.isDraggingVertexA = true;
+                    dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0));
+                }
+            }
+
+            // Tương tác Zone 3: Kéo mảnh 1 hoặc mảnh 2 ở Bước 3
+            if (AppState.currentZone === 3 && AppState.z3Step === 3) {
+                const candidates = [];
+                if (!AppState.z3Piece1Snapped) candidates.push(z3Piece1);
+                if (!AppState.z3Piece2Snapped) candidates.push(z3Piece2);
+                const hits = raycaster.intersectObjects(candidates, false);
+                if (hits.length > 0) {
+                    AppState.z3DraggingPiece = hits[0].object;
+                    AppState.z3DraggingPiece.position.z = 0.35; // Nhấc mảnh bìa lên cao khi kéo
+                    dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0.35));
+                }
+            }
+        }
+
+        function onPointerMove(e) {
+            updatePointerCoords(e);
+            raycaster.setFromCamera(pointer, camera);
+
+            // Đổi con trỏ chuột thành bàn tay khi trỏ vào vật thể tương tác
+            let hoverInteractive = false;
+            if (AppState.currentZone === 1) {
+                hoverInteractive = raycaster.intersectObjects(z1Meshes.map(m => m.mesh), false).length > 0;
+            } else if (AppState.currentZone === 2) {
+                hoverInteractive = raycaster.intersectObject(z2VertexHandleA, false).length > 0;
+            } else if (AppState.currentZone === 3 && AppState.z3Step === 3) {
+                hoverInteractive = raycaster.intersectObjects([z3Piece1, z3Piece2], false).length > 0;
+            }
+            renderer.domElement.style.cursor = (hoverInteractive || AppState.isDraggingVertexA || AppState.z3DraggingPiece) ? 'grab' : 'default';
+
+            // Xử lý kéo đỉnh A trong Zone 2
+            if (AppState.isDraggingVertexA && AppState.currentZone === 2) {
+                const intersectPt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                    // Giới hạn đỉnh A nằm trong bảng tọa độ
+                    intersectPt.x = Math.max(-4.2, Math.min(4.2, intersectPt.x));
+                    intersectPt.y = Math.max(1.5, Math.min(4.8, intersectPt.y));
+                    AppState.z2Vertices.A.set(intersectPt.x, intersectPt.y, 0);
+                    updateZone2Geometry();
+                }
+            }
+
+            // Xử lý kéo mảnh cắt ghép trong Zone 3
+            if (AppState.z3DraggingPiece && AppState.currentZone === 3) {
+                const intersectPt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                    intersectPt.x = Math.max(-4.8, Math.min(4.8, intersectPt.x));
+                    intersectPt.y = Math.max(0.5, Math.min(4.5, intersectPt.y));
+                    AppState.z3DraggingPiece.position.x = intersectPt.x;
+                    AppState.z3DraggingPiece.position.y = intersectPt.y;
+                }
+            }
+        }
+
+        function onPointerUp() {
+            if (AppState.isDraggingVertexA) {
+                AppState.isDraggingVertexA = false;
+            }
+            if (AppState.z3DraggingPiece) {
+                const piece = AppState.z3DraggingPiece;
+                AppState.z3DraggingPiece = null;
+                checkZ3PieceDrop(piece);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 10. HỆ THỐNG NHÃN CHỮ 2D ĐỒNG BỘ TỌA ĐỘ 3D (ĐỈNH A, B, C, H, KÍCH THƯỚC)
+         * ============================================================================
+         */
+        const labelsContainer = document.getElementById('labels-container');
+        let labelPool = [];
+
+        function clearLabels() {
+            labelsContainer.innerHTML = '';
+            labelPool = [];
+        }
+
+        function projectToScreen(vec3) {
+            const v = vec3.clone().project(camera);
+            return {
+                x: (v.x * 0.5 + 0.5) * window.innerWidth,
+                y: (-(v.y * 0.5) + 0.5) * window.innerHeight,
+                visible: v.z < 1
+            };
+        }
+
+        function syncLabels() {
+            const items = [];
+
+            if (AppState.currentZone === 2) {
+                const { A, B, C } = AppState.z2Vertices;
+                items.push({ pos: A.clone().add(new THREE.Vector3(0, 0.45, 0)), text: 'A', cls: 'vertex' });
+                items.push({ pos: B.clone().add(new THREE.Vector3(-0.35, -0.35, 0)), text: 'B', cls: 'vertex' });
+                items.push({ pos: C.clone().add(new THREE.Vector3(0.35, -0.35, 0)), text: 'C', cls: 'vertex' });
+
+                if (AppState.z2ShowAltitude && z2FootH.visible) {
+                    items.push({ pos: z2FootH.position.clone().add(new THREE.Vector3(0, -0.42, 0)), text: 'H', cls: 'highlight' });
+                }
+            } else if (AppState.currentZone === 3) {
+                if (AppState.z3Step <= 2) {
+                    items.push({ pos: new THREE.Vector3(-3.1, 3.9, 0.1), text: 'A', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(-5.4, 0.5, 0.1), text: 'B', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(0.8, 0.5, 0.1), text: 'C', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(-3.1, 0.45, 0.1), text: 'H', cls: 'highlight' });
+                } else {
+                    // Tọa độ các đỉnh hình chữ nhật NMCB
+                    items.push({ pos: new THREE.Vector3(-0.8, 3.95, 0.1), text: 'A', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(-3.2, 0.5, 0.1), text: 'B', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(3.2, 0.5, 0.1), text: 'C', cls: 'vertex' });
+                    items.push({ pos: new THREE.Vector3(-3.2, 3.95, 0.1), text: 'N', cls: 'highlight' });
+                    items.push({ pos: new THREE.Vector3(3.2, 3.95, 0.1), text: 'M', cls: 'highlight' });
+                    items.push({ pos: new THREE.Vector3(-0.8, 0.45, 0.1), text: 'H', cls: 'highlight' });
+                }
+            } else if (AppState.currentZone === 4) {
+                const a = AppState.z4Base;
+                const h = AppState.z4Height;
+                const u = AppState.z4Unit;
+                const scaleFactor = Math.min(7.2 / Math.max(a, 6), 4.4 / Math.max(h, 4));
+                const visualA = Math.max(1.2, Math.min(7.5, a * scaleFactor));
+                const visualH = Math.max(1.0, Math.min(4.6, h * scaleFactor));
+
+                items.push({ pos: new THREE.Vector3(-visualA * 0.1, 0.65 + visualH, 0), text: 'A', cls: 'vertex' });
+                items.push({ pos: new THREE.Vector3(-visualA / 2 - 0.3, 0.35, 0), text: 'B', cls: 'vertex' });
+                items.push({ pos: new THREE.Vector3(visualA / 2 + 0.3, 0.35, 0), text: 'C', cls: 'vertex' });
+                items.push({ pos: new THREE.Vector3(0, 0.05, 0.3), text: `Đáy a = ${a} ${u}`, cls: '' });
+                items.push({ pos: new THREE.Vector3(-visualA * 0.1 + 0.9, 0.35 + visualH / 2, 0.1), text: `h = ${h} ${u}`, cls: 'highlight' });
+            }
+
+            // Tạo đủ số lượng thẻ DOM
+            while (labelPool.length < items.length) {
+                const div = document.createElement('div');
+                labelsContainer.appendChild(div);
+                labelPool.push(div);
+            }
+            for (let i = 0; i < labelPool.length; i++) {
+                if (i < items.length) {
+                    const sc = projectToScreen(items[i].pos);
+                    const el = labelPool[i];
+                    if (sc.visible) {
+                        el.style.display = 'flex';
+                        el.style.left = sc.x + 'px';
+                        el.style.top = sc.y + 'px';
+                        el.innerText = items[i].text;
+                        el.className = `math-label ${items[i].cls}`;
+                    } else {
+                        el.style.display = 'none';
+                    }
+                } else {
+                    labelPool[i].style.display = 'none';
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 11. VÒNG LẶP ANIMATION CHÍNH & RESIZE
+         * ============================================================================
+         */
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            // Cập nhật lại khoảng cách và vị trí tâm nhìn camera khi thay đổi kích thước màn hình
+            const baseDistances = [11, 10.5, 9.2, 10.8, 9.5, 10.0];
+            const baseTargets = [1.5, 2.0, 2.3, 2.2, 2.0, 2.0];
+            const z = AppState.currentZone;
+            const aspect = window.innerWidth / window.innerHeight;
+            let tx = getResponsiveTargetX(0);
+            if (z === 3 && aspect >= 1.1) tx = -1.4;
+            camera.position.x = tx;
+            camera.position.z = getResponsiveCameraZ(baseDistances[z] || 10);
+            controls.target.set(tx, getResponsiveTargetY(baseTargets[z] || 2.0), 0);
+        }
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            // Hoạt ảnh robot 3D lơ lửng nhẹ nhàng
+            if (robotGroup) {
+                robotGroup.position.y = robotBaseY + Math.sin(t * 2.5) * 0.08;
+                if (robotHead) robotHead.rotation.y = Math.sin(t * 1.2) * 0.15;
+                if (robotLeftArm) robotLeftArm.rotation.x = Math.sin(t * 3) * 0.2;
+                if (robotRightArm) robotRightArm.rotation.x = -Math.sin(t * 3) * 0.2;
+            }
+
+            // Hoạt ảnh trang chủ
+            if (homeGroup && homeGroup.visible) {
+                homeGroup.children.forEach(m => {
+                    m.rotation.x += 0.008;
+                    m.rotation.y += 0.012;
+                    m.position.y = m.userData.baseY + Math.sin(t * 1.8 + m.userData.floatOffset) * 0.25;
+                });
+            }
+
+            // Hoạt ảnh xoay nhẹ các mô hình ở Khu vực 1 khi không bị người dùng xoay
+            if (zone1Group && zone1Group.visible) {
+                z1Meshes.forEach((obj, i) => {
+                    obj.mesh.rotation.y = Math.sin(t * 0.9 + i) * 0.35;
+                });
+            }
+
+            // Xoay cúp vàng ở Khu vực 5
+            if (zone5Group && zone5Group.visible && zone5Group.userData.cup) {
+                zone5Group.userData.cup.rotation.y = t * 1.2;
+            }
+
+            if (controls) controls.update();
+            syncLabels();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // Khởi chạy ứng dụng khi tải xong trang
+        window.onload = function () {
+            initThreeJS();
+        };
+    </script>
+</body>
+</html>
