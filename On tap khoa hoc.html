@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bé Vui Ôn Tập Khoa Học 5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef9c3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-display {
+            font-family: 'Fredoka', 'Quicksand', sans-serif;
+        }
+        /* Hiệu ứng nổi 3D dễ thương */
+        .btn-3d {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-3d-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            box-shadow: 0 6px 0 #0369a1;
+        }
+        .btn-3d-blue:active:not(:disabled) { box-shadow: 0 2px 0 #0369a1; }
+
+        .btn-3d-green {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            box-shadow: 0 6px 0 #15803d;
+        }
+        .btn-3d-green:active:not(:disabled) { box-shadow: 0 2px 0 #15803d; }
+
+        .btn-3d-amber {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            box-shadow: 0 6px 0 #b45309;
+        }
+        .btn-3d-amber:active:not(:disabled) { box-shadow: 0 2px 0 #b45309; }
+
+        .btn-3d-purple {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+            box-shadow: 0 6px 0 #7e22ce;
+        }
+        .btn-3d-purple:active:not(:disabled) { box-shadow: 0 2px 0 #7e22ce; }
+
+        .btn-3d-rose {
+            background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+            box-shadow: 0 6px 0 #be123c;
+        }
+        .btn-3d-rose:active:not(:disabled) { box-shadow: 0 2px 0 #be123c; }
+
+        /* Hiệu ứng rung nhẹ khi trả lời sai */
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-8px) rotate(-0.5deg); }
+            30% { transform: translateX(8px) rotate(0.5deg); }
+            45% { transform: translateX(-6px); }
+            60% { transform: translateX(6px); }
+            75% { transform: translateX(-3px); }
+            90% { transform: translateX(3px); }
+        }
+        .shake-error {
+            animation: gentleShake 0.5s ease-in-out;
+        }
+
+        /* Hiệu ứng nảy nhẹ cho icon */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        .animate-float-delay {
+            animation: floatSlow 3.5s ease-in-out 1s infinite;
+        }
+
+        /* Card glassmorphism pastel */
+        .pastel-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 3px solid #ffffff;
+            box-shadow: 0 12px 30px -5px rgba(14, 165, 233, 0.15);
+        }
+
+        /* Option cards */
+        .option-card {
+            transition: all 0.2s ease;
+            border: 2.5px solid #e2e8f0;
+        }
+        .option-card:hover:not(.disabled) {
+            border-color: #38bdf8;
+            background-color: #f0f9ff;
+            transform: translateY(-2px);
+        }
+        .option-selected {
+            border-color: #0284c7 !important;
+            background-color: #e0f2fe !important;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
+        }
+        .option-correct {
+            border-color: #16a34a !important;
+            background-color: #dcfce7 !important;
+            color: #14532d !important;
+        }
+        .option-wrong {
+            border-color: #e11d48 !important;
+            background-color: #ffe4e6 !important;
+            color: #881337 !important;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #60a5fa; }
+    </style>
+</head>
+<body class="text-slate-700 flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Thanh điều khiển âm thanh góc trên -->
+    <div class="w-full max-w-4xl flex justify-between items-center mb-3 px-1">
+        <div class="flex items-center gap-2 bg-white/80 px-3 py-1.5 rounded-full shadow-sm border border-sky-100">
+            <span class="text-lg">🎓</span>
+            <span class="text-xs sm:text-sm font-bold text-sky-700">Khoa học Lớp 5 • Cuối HK I</span>
+        </div>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="flex items-center gap-1.5 bg-white/90 hover:bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-sky-100 text-sm font-bold text-slate-600 transition">
+            <span id="soundIcon">🔊</span>
+            <span id="soundText" class="hidden sm:inline">Âm thanh: Bật</span>
+        </button>
+    </div>
+
+    <!-- CONTAINER CHÍNH -->
+    <main id="appContainer" class="w-full max-w-4xl pastel-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+        
+        <!-- 1. MÀN HÌNH CHÀO (HOME SCREEN) -->
+        <section id="homeScreen" class="flex flex-col items-center text-center py-2 sm:py-4">
+            <!-- Biểu tượng khoa học trang trí sinh động -->
+            <div class="flex items-center justify-center gap-3 sm:gap-6 mb-4 text-3xl sm:text-5xl">
+                <span class="animate-float inline-block bg-amber-100 p-3 rounded-2xl shadow-sm border-2 border-amber-200">☀️</span>
+                <span class="animate-float-delay inline-block bg-emerald-100 p-3 rounded-2xl shadow-sm border-2 border-emerald-200">🌱</span>
+                <span class="animate-float inline-block bg-sky-100 p-4 rounded-3xl shadow-md border-2 border-sky-200 text-4xl sm:text-6xl">🔬</span>
+                <span class="animate-float-delay inline-block bg-purple-100 p-3 rounded-2xl shadow-sm border-2 border-purple-200">💡</span>
+                <span class="animate-float inline-block bg-rose-100 p-3 rounded-2xl shadow-sm border-2 border-rose-200">🌍</span>
+            </div>
+
+            <!-- Nhân vật học sinh hoạt hình SVG dễ thương -->
+            <div class="mb-3">
+                <svg class="w-28 h-28 sm:w-32 sm:h-32 mx-auto drop-shadow-md" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="100" cy="100" r="90" fill="#E0F2FE"/>
+                    <circle cx="100" cy="100" r="78" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="4"/>
+                    <!-- Thân áo -->
+                    <path d="M55 172C55 145 75 132 100 132C125 132 145 145 145 172" fill="#38BDF8"/>
+                    <path d="M85 132L100 150L115 132" fill="#FFFFFF"/>
+                    <!-- Cổ -->
+                    <rect x="90" y="116" width="20" height="20" rx="8" fill="#FED7AA"/>
+                    <!-- Đầu -->
+                    <circle cx="100" cy="88" r="36" fill="#FFEDD5"/>
+                    <!-- Tóc -->
+                    <path d="M64 84C64 60 80 46 100 46C120 46 136 60 136 84C136 74 126 66 114 66C104 66 96 72 86 72C76 72 68 76 64 84Z" fill="#334155"/>
+                    <!-- Kính cận tri thức -->
+                    <circle cx="86" cy="88" r="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="3"/>
+                    <circle cx="114" cy="88" r="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="3"/>
+                    <line x1="96" y1="88" x2="104" y2="88" stroke="#0284C7" stroke-width="3"/>
+                    <!-- Mắt -->
+                    <circle cx="86" cy="88" r="4" fill="#1E293B"/>
+                    <circle cx="114" cy="88" r="4" fill="#1E293B"/>
+                    <circle cx="87.5" cy="86.5" r="1.5" fill="#FFFFFF"/>
+                    <circle cx="115.5" cy="86.5" r="1.5" fill="#FFFFFF"/>
+                    <!-- Má hồng & Miệng cười -->
+                    <ellipse cx="75" cy="98" rx="5" ry="3" fill="#FDA4AF"/>
+                    <ellipse cx="125" cy="98" rx="5" ry="3" fill="#FDA4AF"/>
+                    <path d="M91 102C94 107 106 107 109 102" stroke="#E11D48" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Ngôi sao nhỏ -->
+                    <text x="145" y="55" font-size="24">✨</text>
+                    <text x="35" y="65" font-size="22">🔎</text>
+                </svg>
+            </div>
+
+            <span class="inline-block bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm px-4 py-1 rounded-full mb-2 border border-amber-300">
+                🌟 PHIÊN BẢN ÔN TẬP TƯƠNG TÁC 30 CÂU HỎI 🌟
+            </span>
+
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-sky-700 tracking-tight mb-3 drop-shadow-sm">
+                BÉ VUI ÔN TẬP KHOA HỌC 5
+            </h1>
+
+            <p class="text-base sm:text-xl font-semibold text-slate-600 max-w-xl mb-6 bg-white/70 px-5 py-2.5 rounded-2xl border border-sky-100">
+                “Cùng khám phá kiến thức – Chinh phục 10 câu hỏi mỗi lượt!”
+            </p>
+
+            <!-- Thống kê nhanh -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 w-full max-w-lg mb-7">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-2.5 sm:p-3">
+                    <div class="text-xl sm:text-2xl font-bold text-sky-600">30</div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-500">Câu hỏi chuẩn</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-2.5 sm:p-3">
+                    <div class="text-xl sm:text-2xl font-bold text-emerald-600" id="homeRoundCount">0</div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-500">Lượt đã luyện</div>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-2.5 sm:p-3">
+                    <div class="text-xl sm:text-2xl font-bold text-amber-600" id="homeBestScore">-</div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-500">Điểm cao nhất</div>
+                </div>
+            </div>
+
+            <!-- Các nút chức năng chính -->
+            <div class="flex flex-col sm:flex-row gap-3.5 w-full max-w-xl justify-center">
+                <button onclick="startNewQuiz()" class="btn-3d btn-3d-green text-white font-display text-lg sm:text-xl font-bold py-4 px-7 rounded-2xl flex items-center justify-center gap-2.5 flex-1 cursor-pointer">
+                    <span>🚀</span> BẮT ĐẦU ÔN TẬP
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3.5 w-full max-w-xl mt-3.5">
+                <button onclick="openModal('guideModal')" class="btn-3d btn-3d-blue text-white font-bold text-base sm:text-lg py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                    <span>📖</span> HƯỚNG DẪN
+                </button>
+                <button onclick="openKnowledgeBank()" class="btn-3d btn-3d-purple text-white font-bold text-base sm:text-lg py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                    <span>📚</span> KHO KIẾN THỨC
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. MÀN HÌNH LÀM BÀI (QUIZ SCREEN) -->
+        <section id="quizScreen" class="hidden flex-col">
+            <!-- Header thông tin lượt chơi -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-sky-100">
+                <div class="flex items-center gap-2">
+                    <button onclick="confirmGoHome()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3 py-1.5 rounded-xl text-sm transition flex items-center gap-1">
+                        🏠 <span class="hidden sm:inline">Trang chủ</span>
+                    </button>
+                    <span id="roundBadge" class="bg-sky-100 text-sky-800 font-bold px-3.5 py-1.5 rounded-xl text-sm border border-sky-200">
+                        Lượt ôn tập #1
+                    </span>
+                    <span id="reviewModeBadge" class="hidden bg-rose-100 text-rose-700 font-bold px-3 py-1.5 rounded-xl text-sm border border-rose-200">
+                        🔥 Ôn lại câu sai
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-100 text-amber-800 font-bold px-3.5 py-1.5 rounded-xl text-sm border border-amber-200">
+                        ⭐ Điểm: <span id="currentScoreDisplay">0</span>
+                    </div>
+                    <div class="bg-emerald-100 text-emerald-800 font-bold px-3.5 py-1.5 rounded-xl text-sm border border-emerald-200">
+                        Câu <span id="questionProgressText">1/10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh tiến độ -->
+            <div class="w-full bg-slate-200 h-3.5 rounded-full overflow-hidden mb-5 p-0.5">
+                <div id="progressBar" class="bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 h-full rounded-full transition-all duration-500" style="width: 10%;"></div>
+            </div>
+
+            <!-- Nhãn chủ đề kiến thức -->
+            <div class="mb-2.5 flex items-center justify-between">
+                <span id="topicTag" class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full border border-indigo-200">
+                    🌱 Chủ đề: Bảo vệ môi trường đất
+                </span>
+                <span id="origQuestionNum" class="text-xs font-semibold text-slate-400">Mã câu #1</span>
+            </div>
+
+            <!-- Khung nội dung câu hỏi -->
+            <div class="bg-gradient-to-br from-sky-50 to-white border-2 border-sky-200 rounded-2xl p-4 sm:p-6 mb-5 shadow-sm">
+                <h2 id="questionText" class="text-lg sm:text-2xl font-bold text-slate-800 leading-relaxed">
+                    Nội dung câu hỏi sẽ hiển thị ở đây...
+                </h2>
+                <!-- Khu vực hình minh họa cho câu hỏi đặc biệt (ví dụ biển báo điện giật câu 18) -->
+                <div id="questionIllustration" class="hidden mt-4 flex justify-center"></div>
+            </div>
+
+            <!-- 4 Thẻ đáp án A, B, C, D -->
+            <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-5">
+                <!-- Các thẻ đáp án được render bằng JS -->
+            </div>
+
+            <!-- Khung phản hồi & Giải thích sau khi xác nhận -->
+            <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 mb-5 border-2 transition-all">
+                <div class="flex items-start gap-3">
+                    <div id="feedbackIcon" class="text-3xl sm:text-4xl">🎉</div>
+                    <div class="flex-1">
+                        <h3 id="feedbackTitle" class="font-display text-lg sm:text-xl font-bold mb-1">Chính xác!</h3>
+                        <p id="feedbackExplanation" class="text-sm sm:text-base font-medium leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nút điều khiển Xác nhận / Tiếp theo -->
+            <div class="flex justify-center mt-1">
+                <button id="confirmBtn" onclick="confirmAnswer()" disabled class="btn-3d btn-3d-amber disabled:opacity-45 disabled:cursor-not-allowed text-white font-display text-lg sm:text-xl font-bold py-3.5 px-10 rounded-2xl w-full sm:w-auto min-w-[240px] cursor-pointer">
+                    ✔️ XÁC NHẬN ĐÁP ÁN
+                </button>
+                <button id="nextBtn" onclick="nextQuestion()" class="hidden btn-3d btn-3d-blue text-white font-display text-lg sm:text-xl font-bold py-3.5 px-10 rounded-2xl w-full sm:w-auto min-w-[240px] cursor-pointer">
+                    TIẾP THEO ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. MÀN HÌNH KẾT QUẢ (RESULT SCREEN) -->
+        <section id="resultScreen" class="hidden flex-col items-center text-center">
+            <div class="text-5xl sm:text-7xl mb-2 animate-bounce" id="resultTrophy">🏆</div>
+            
+            <h2 id="resultRankTitle" class="font-display text-2xl sm:text-4xl font-bold text-amber-600 mb-1">
+                SIÊU ĐỈNH!
+            </h2>
+            <p id="resultRankDesc" class="text-base sm:text-lg font-bold text-slate-600 mb-5">
+                Em đã nắm rất tốt kiến thức.
+            </p>
+
+            <!-- Bảng điểm nổi bật -->
+            <div class="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-3 border-amber-300 rounded-3xl p-5 sm:p-6 w-full max-w-xl mb-6 shadow-md">
+                <div class="text-sm font-bold text-amber-700 uppercase tracking-wider mb-1">Điểm số của em</div>
+                <div class="font-display text-5xl sm:text-6xl font-bold text-amber-600 mb-4">
+                    <span id="finalScoreText">10</span><span class="text-2xl sm:text-3xl text-amber-400">/10</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                    <div class="bg-white rounded-2xl p-2.5 border border-emerald-200">
+                        <div class="text-xs font-bold text-slate-400">Số câu đúng</div>
+                        <div id="finalCorrectCount" class="text-xl sm:text-2xl font-bold text-emerald-600">10</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-rose-200">
+                        <div class="text-xs font-bold text-slate-400">Số câu sai</div>
+                        <div id="finalWrongCount" class="text-xl sm:text-2xl font-bold text-rose-500">0</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-sky-200">
+                        <div class="text-xs font-bold text-slate-400">Tỉ lệ đúng</div>
+                        <div id="finalAccuracyText" class="text-xl sm:text-2xl font-bold text-sky-600">100%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Các nút hành động sau khi hoàn thành -->
+            <div class="flex flex-col sm:flex-row flex-wrap gap-3 w-full max-w-2xl justify-center mb-7">
+                <button onclick="startNewQuiz()" class="btn-3d btn-3d-green text-white font-display text-base sm:text-lg font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 flex-1 cursor-pointer">
+                    <span>🔄</span> LÀM LẠI 10 CÂU KHÁC
+                </button>
+                <button id="retryWrongBtn" onclick="startWrongQuestionsReview()" class="btn-3d btn-3d-rose text-white font-display text-base sm:text-lg font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 flex-1 cursor-pointer">
+                    <span>🎯</span> XEM LẠI CÂU SAI (<span id="wrongBadgeCount">0</span>)
+                </button>
+                <button onclick="goHome()" class="btn-3d btn-3d-blue text-white font-display text-base sm:text-lg font-bold py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                    <span>🏠</span> VỀ TRANG CHỦ
+                </button>
+            </div>
+
+            <!-- Danh sách chi tiết các câu đã làm -->
+            <div class="w-full text-left">
+                <h3 class="font-display text-xl font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <span>📋</span> Chi tiết bài làm của em:
+                </h3>
+                <div id="resultSummaryList" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                    <!-- Render danh sách câu đúng/sai -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MÀN HÌNH KHO KIẾN THỨC & ÔN CÂU SAI (KNOWLEDGE & WRONG BANK) -->
+        <section id="knowledgeScreen" class="hidden flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-purple-100">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-purple-700 flex items-center gap-2">
+                        <span>📚</span> Kho Kiến Thức 30 Câu
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 font-semibold">Tổng hợp đầy đủ 5 chủ đề ôn tập Khoa học lớp 5 – Cuối học kì I</p>
+                </div>
+                <button onclick="goHome()" class="btn-3d btn-3d-blue text-white font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">
+                    🏠 Về trang chủ
+                </button>
+            </div>
+
+            <!-- Bộ lọc chủ đề -->
+            <div class="flex flex-wrap gap-2 mb-4" id="topicFilterBar">
+                <button onclick="filterKnowledge('all')" class="topic-filter-btn bg-purple-600 text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="all">Tất cả (30)</button>
+                <button onclick="filterKnowledge('Đất')" class="topic-filter-btn bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="Đất">1. Môi trường đất</button>
+                <button onclick="filterKnowledge('Chất')" class="topic-filter-btn bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="Chất">2. Biến đổi của chất</button>
+                <button onclick="filterKnowledge('Điện')" class="topic-filter-btn bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="Điện">3. Năng lượng điện</button>
+                <button onclick="filterKnowledge('Thực vật')" class="topic-filter-btn bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="Thực vật">4. Sinh sản thực vật</button>
+                <button onclick="filterKnowledge('Năng lượng sạch')" class="topic-filter-btn bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full transition" data-topic="Năng lượng sạch">5. Năng lượng sạch</button>
+            </div>
+
+            <!-- Danh sách 30 câu hỏi và kiến thức trọng tâm -->
+            <div id="knowledgeList" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+                <!-- Render 30 câu hỏi -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL HƯỚNG DẪN -->
+    <div id="guideModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border-4 border-sky-200 shadow-2xl relative animate-fade-in">
+            <h3 class="font-display text-2xl font-bold text-sky-700 mb-3 flex items-center gap-2">
+                <span>📖</span> Hướng Dẫn Chơi & Ôn Tập
+            </h3>
+            <ul class="space-y-3 text-sm sm:text-base text-slate-600 font-medium mb-6">
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-sky-100 text-sky-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Mỗi lượt chơi gồm <strong>10 câu hỏi trắc nghiệm</strong> được chọn ngẫu nhiên từ kho 30 câu trong phiếu ôn tập cuối kì I.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-emerald-100 text-emerald-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Em hãy đọc kĩ câu hỏi, chọn 1 đáp án <strong>A, B, C hoặc D</strong> rồi nhấn nút <strong>XÁC NHẬN ĐÁP ÁN</strong>.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-amber-100 text-amber-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Mỗi câu đúng được <strong>1 điểm</strong>. Trả lời đúng sẽ có pháo hoa chúc mừng! Nếu sai, em sẽ được xem đáp án đúng và giải thích dễ hiểu.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-rose-100 text-rose-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">4</span>
+                    <span>Cuối lượt chơi, em có thể bấm <strong>XEM LẠI CÂU SAI</strong> để luyện tập lại ngay những câu mình chưa nhớ nhé!</span>
+                </li>
+            </ul>
+            <button onclick="closeModal('guideModal')" class="btn-3d btn-3d-blue text-white font-display font-bold text-lg py-3 w-full rounded-2xl cursor-pointer">
+                ĐÃ HIỂU, BẮT ĐẦU THÔI! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN THOÁT VỀ TRANG CHỦ -->
+    <div id="confirmExitModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-4 border-amber-200 shadow-2xl text-center">
+            <div class="text-4xl mb-2">🤔</div>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Em muốn về trang chủ?</h3>
+            <p class="text-sm text-slate-500 font-medium mb-5">Lượt làm bài hiện tại sẽ chưa được tính điểm đâu nhé!</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('confirmExitModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-2xl transition cursor-pointer">
+                    Làm tiếp
+                </button>
+                <button onclick="closeModal('confirmExitModal'); goHome();" class="flex-1 btn-3d btn-3d-rose text-white font-bold py-3 rounded-2xl cursor-pointer">
+                    Về trang chủ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MÃ NGUỒN JAVASCRIPT -->
+    <script>
+        /**
+         * KHO 30 CÂU HỎI CHUẨN THEO PHIẾU ÔN TẬP KHOA HỌC LỚP 5 - CUỐI HỌC KÌ I
+         * Phân bổ đầy đủ 5 nhóm kiến thức:
+         * 1. Bảo vệ môi trường đất (Câu 1 - 6)
+         * 2. Sự biến đổi của chất (Câu 7 - 12)
+         * 3. Năng lượng điện và sử dụng điện an toàn, tiết kiệm (Câu 13 - 19)
+         * 4. Sinh sản ở thực vật có hoa (Câu 20 - 25)
+         * 5. Các nguồn năng lượng sạch và ứng dụng (Câu 26 - 30)
+         */
+        const QUESTION_BANK = [
+            // === NHÓM 1: BẢO VỆ MÔI TRƯỜNG ĐẤT (6 câu) ===
+            {
+                id: 1,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Nguyên nhân nào sau đây gây ô nhiễm môi trường đất?",
+                options: [
+                    "Vứt rác thải, hóa chất bừa bãi xuống đất.",
+                    "Trồng nhiều cây xanh ở vùng đồi trọc.",
+                    "Bón phân hữu cơ hoai mục cho cây trồng.",
+                    "Thu gom rác thải sinh hoạt đúng nơi quy định."
+                ],
+                correctIndex: 0,
+                explanation: "Vứt rác thải nhựa, hóa chất, thuốc trừ sâu bừa bãi làm đất bị nhiễm độc, giảm độ phì nhiêu và gây ô nhiễm môi trường đất."
+            },
+            {
+                id: 2,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Việc làm nào góp phần hạn chế xói mòn đất ở vùng đồi núi?",
+                options: [
+                    "Trồng cây gây rừng, phủ xanh đồi trọc và làm ruộng bậc thang.",
+                    "Chặt phá rừng đầu nguồn để lấy gỗ làm nhà.",
+                    "Đốt rừng làm nương rẫy trên các sườn dốc cao.",
+                    "San phẳng toàn bộ đồi núi để xây dựng nhà máy."
+                ],
+                correctIndex: 0,
+                explanation: "Rễ cây giúp giữ đất, tán cây cản bớt sức nước mưa, kết hợp làm ruộng bậc thang giúp giảm dòng chảy, chống xói mòn đất hiệu quả."
+            },
+            {
+                id: 3,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Hành động nào dưới đây có thể gây ô nhiễm đất?",
+                options: [
+                    "Đổ rác bừa bãi ra đất.",
+                    "Phân loại rác thải trước khi bỏ vào thùng.",
+                    "Tái chế chai nhựa và giấy vụn đã qua sử dụng.",
+                    "Tưới nước sạch hợp lí cho vườn rau."
+                ],
+                correctIndex: 0,
+                explanation: "Đổ rác thải sinh hoạt, túi ni-lông, pin hỏng bừa bãi ra đất khiến các chất độc hại ngấm sâu vào đất."
+            },
+            {
+                id: 4,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Một khu đất gần nhà bị vứt rác thải và đổ nước thải bừa bãi nên có mùi hôi, cây trồng kém phát triển. Khu đất đó đang gặp vấn đề gì và cần làm gì để khắc phục?",
+                options: [
+                    "Bị ô nhiễm đất; cần ngừng vứt rác, đổ nước thải bừa bãi và thu gom rác đúng quy định.",
+                    "Bị xói mòn đất; cần đào hố sâu hơn để chôn lấp toàn bộ rác thải xuống dưới.",
+                    "Bị khô hạn thiếu nước; chỉ cần tưới thật nhiều nước máy lên đống rác là được.",
+                    "Bị bạc màu tự nhiên; cần phun thêm nhiều thuốc trừ sâu hóa học cho cây."
+                ],
+                correctIndex: 0,
+                explanation: "Rác và nước thải làm đất bị ô nhiễm. Để bảo vệ đất, cần chấm dứt vứt rác, đổ nước thải bừa bãi và thu gom, xử lí rác đúng nơi quy định."
+            },
+            {
+                id: 5,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Hai việc làm thiết thực nào mà học sinh lớp 5 có thể làm để tuyên truyền, bảo vệ môi trường đất ở địa phương?",
+                options: [
+                    "Bỏ rác đúng nơi quy định, phân loại rác; trồng cây xanh và vẽ tranh cổ động hạn chế túi ni-lông.",
+                    "Tự ý đốt rác thải nhựa ngoài bãi đất trống và chôn pin hỏng xuống gốc cây.",
+                    "Dùng thật nhiều thuốc diệt cỏ hóa học và túi ni-lông dùng một lần mỗi ngày.",
+                    "Thu gom toàn bộ rác thải trong xóm rồi đổ chung xuống ao hồ gần nhà."
+                ],
+                correctIndex: 0,
+                explanation: "Học sinh lớp 5 có thể phân loại rác, không vứt pin hỏng hay túi ni-lông ra đất, đồng thời trồng cây và tuyên truyền mọi người bảo vệ đất."
+            },
+            {
+                id: 6,
+                topicKey: "Đất",
+                topicLabel: "🌱 Bảo vệ môi trường đất",
+                question: "Khi tuyên truyền cho người dân khu dân cư bỏ thói quen vứt rác trực tiếp xuống đất trống, em nên đưa ra bộ lời khuyên nào?",
+                options: [
+                    "Không vứt rác bừa bãi; phân loại, thu gom rác; tái sử dụng, tái chế và đưa rác đến nơi xử lí đúng quy định.",
+                    "Chỉ nên vứt rác vào ban đêm; đốt túi ni-lông tại chỗ và chôn rác dưới sân nhà.",
+                    "Gom rác lại rồi đổ ra ven đường lớn để xe môi trường tự dọn dẹp.",
+                    "Chỉ cần phân loại giấy vụn, còn vỏ hộp nhựa và pin cũ thì vứt ra bãi đất trống."
+                ],
+                correctIndex: 0,
+                explanation: "Để bảo vệ môi trường đất bền vững, người dân cần: không vứt rác bừa bãi, bỏ rác đúng nơi quy định, phân loại, tái chế và xử lí rác đúng cách."
+            },
+
+            // === NHÓM 2: SỰ BIẾN ĐỔI CỦA CHẤT (6 câu) ===
+            {
+                id: 7,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Hiện tượng nào dưới đây có sự biến đổi hóa học của chất?",
+                options: [
+                    "Sắt bị gỉ.",
+                    "Nước lỏng đông đặc thành nước đá.",
+                    "Xé tờ giấy thành nhiều mảnh nhỏ.",
+                    "Hòa tan muối ăn vào trong nước."
+                ],
+                correctIndex: 0,
+                explanation: "Sắt bị gỉ tạo ra chất mới là gỉ sắt (màu nâu đỏ, giòn, xốp) có tính chất khác với sắt ban đầu nên đây là sự biến đổi hóa học."
+            },
+            {
+                id: 8,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Khi đốt một tờ giấy trên ngọn lửa, hiện tượng gì sẽ xảy ra?",
+                options: [
+                    "Giấy biến đổi thành tro và khói.",
+                    "Giấy chỉ nóng lên và giữ nguyên màu trắng.",
+                    "Giấy tan chảy thành chất lỏng trong suốt.",
+                    "Giấy biến thành hơi nước và không để lại gì."
+                ],
+                correctIndex: 0,
+                explanation: "Khi cháy, giấy biến đổi thành các chất mới là tro (màu đen xám) và khói bay lên."
+            },
+            {
+                id: 9,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Trường hợp nào sau đây thể hiện sự biến đổi hóa học của chất?",
+                options: [
+                    "Đốt cháy một tờ giấy tạo thành tro và khói bay lên.",
+                    "Uốn cong một thanh dây đồng thành hình tròn.",
+                    "Đun nước sôi bốc hơi trong ấm đun nước.",
+                    "Nghiền nhỏ viên phấn trắng thành bột mịn."
+                ],
+                correctIndex: 0,
+                explanation: "Đốt cháy tờ giấy tạo ra chất mới (tro và khói), không thể quay lại thành giấy ban đầu nên là biến đổi hóa học."
+            },
+            {
+                id: 10,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Khi đun nóng đường kính trắng trên ngọn lửa đến khi đường chuyển sang màu nâu đen và có mùi khét, chất mới nào đã được tạo thành?",
+                options: [
+                    "Than và hơi nước.",
+                    "Muối ăn và khí các-bô-níc.",
+                    "Bột mì và dầu ăn.",
+                    "Nước đá và đường phèn."
+                ],
+                correctIndex: 0,
+                explanation: "Dưới tác dụng của nhiệt độ cao, đường bị phân hủy biến đổi thành chất mới là than (màu đen, vị đắng) và hơi nước bay lên."
+            },
+            {
+                id: 11,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Khi làm bánh flan, lớp đường đun nóng chuyển sang màu nâu cánh gián thơm ngon được gọi là gì?",
+                options: [
+                    "Ca-ra-men.",
+                    "Gỉ sắt.",
+                    "Thạch cao.",
+                    "Bột năng."
+                ],
+                correctIndex: 0,
+                explanation: "Khi thắng đường vừa tới màu nâu cánh gián (chưa bị cháy thành than), đường biến đổi tạo thành ca-ra-men dùng làm bánh flan."
+            },
+            {
+                id: 12,
+                topicKey: "Chất",
+                topicLabel: "🧪 Sự biến đổi của chất",
+                question: "Người ta thường sơn phủ hoặc bôi dầu mỡ lên bề mặt đinh sắt và đồ dùng bằng sắt để làm gì?",
+                options: [
+                    "Chống gỉ.",
+                    "Làm cho sắt mềm và dễ uốn hơn.",
+                    "Giúp sắt dẫn điện tốt hơn.",
+                    "Làm cho đinh sắt nhẹ đi."
+                ],
+                correctIndex: 0,
+                explanation: "Lớp sơn hoặc dầu mỡ ngăn không cho sắt tiếp xúc trực tiếp với không khí ẩm và nước, giúp bảo vệ sắt chống gỉ."
+            },
+
+            // === NHÓM 3: NĂNG LƯỢNG ĐIỆN & SỬ DỤNG ĐIỆN AN TOÀN, TIẾT KIỆM (7 câu) ===
+            {
+                id: 13,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Vật dụng nào dưới đây hoạt động nhờ sử dụng năng lượng điện?",
+                options: [
+                    "Quạt điện.",
+                    "Bếp củi.",
+                    "Xe đạp thường.",
+                    "Thuyền buồm."
+                ],
+                correctIndex: 0,
+                explanation: "Quạt điện sử dụng năng lượng điện để làm quay cánh quạt tạo ra gió mát."
+            },
+            {
+                id: 14,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Việc làm nào giúp sử dụng điện an toàn và tiết kiệm?",
+                options: [
+                    "Tắt các thiết bị điện khi không sử dụng.",
+                    "Cắm nhiều thiết bị công suất lớn vào cùng một ổ cắm.",
+                    "Bật ti vi và đèn suốt cả ngày dù không có ai ở nhà.",
+                    "Dùng tay ướt để bật công tắc hoặc rút phích cắm điện."
+                ],
+                correctIndex: 0,
+                explanation: "Tắt các thiết bị điện khi không sử dụng vừa tránh lãng phí điện năng, vừa giảm nguy cơ chập cháy điện."
+            },
+            {
+                id: 15,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Trong gia đình, nguồn điện thường dùng để thắp sáng bóng đèn và chạy ti vi, tủ lạnh được cung cấp từ đâu?",
+                options: [
+                    "Nhà máy điện qua đường dây tải điện.",
+                    "Các viên pin tiểu lắp ở đồng hồ treo tường.",
+                    "Bình ắc quy nhỏ của xe đạp điện.",
+                    "Máy phát điện cầm tay quay bằng sức người."
+                ],
+                correctIndex: 0,
+                explanation: "Điện dùng cho sinh hoạt trong các gia đình được sản xuất từ các nhà máy điện và truyền tới từng nhà qua đường dây tải điện."
+            },
+            {
+                id: 16,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Hành động nào đảm bảo an toàn khi sử dụng điện trong gia đình?",
+                options: [
+                    "Ngắt nguồn điện trước khi sửa chữa hoặc thay bóng đèn.",
+                    "Tự ý dùng kéo kim loại để cắt dây điện đang cắm nguồn.",
+                    "Chạm tay trực tiếp vào chỗ dây điện bị hở lớp vỏ cách điện.",
+                    "Phơi quần áo ướt trực tiếp lên dây dẫn điện trong nhà."
+                ],
+                correctIndex: 0,
+                explanation: "Luôn phải ngắt cầu dao hoặc aptomat (ngắt nguồn điện) trước khi sửa chữa, lắp đặt hoặc thay bóng đèn để phòng tránh điện giật."
+            },
+            {
+                id: 17,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Việc làm nào dưới đây giúp tiết kiệm điện ở gia đình?",
+                options: [
+                    "Tắt đèn khi ra khỏi phòng.",
+                    "Mở cửa tủ lạnh thật lâu để chọn đồ ăn.",
+                    "Bật điều hòa nhiệt độ nhưng lại mở toang cửa sổ.",
+                    "Để máy tính ở chế độ hoạt động suốt đêm khi đã đi ngủ."
+                ],
+                correctIndex: 0,
+                explanation: "Tắt đèn và các thiết bị điện khi ra khỏi phòng là thói quen đơn giản, hiệu quả giúp tiết kiệm điện hằng ngày."
+            },
+            {
+                id: 18,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Biển báo hình tam giác có biểu tượng tia sét màu đen bên trong cảnh báo về điều gì?",
+                hasWarningSign: true,
+                options: [
+                    "Nguy cơ điện giật.",
+                    "Khu vực có nước sâu nguy hiểm.",
+                    "Cấm đi bộ qua đường.",
+                    "Khu vực dễ xảy ra sạt lở đất."
+                ],
+                correctIndex: 0,
+                explanation: "Biển báo hình tam giác có hình tia sét cảnh báo khu vực nguy hiểm, có nguy cơ bị điện giật, tuyệt đối không lại gần hoặc chạm vào."
+            },
+            {
+                id: 19,
+                topicKey: "Điện",
+                topicLabel: "⚡ Năng lượng điện",
+                question: "Gia đình bạn Minh thường bật điều hòa 20°C cả ngày lẫn đêm và quên tắt điện khi ra khỏi phòng. Em nên khuyên gia đình bạn Minh 2 biện pháp nào?",
+                options: [
+                    "Chỉnh điều hòa khoảng 26°C – 28°C kết hợp quạt, đóng kín cửa; tắt điều hòa, đèn khi ra khỏi phòng.",
+                    "Hạ nhiệt độ điều hòa xuống 16°C cho phòng nhanh mát rồi mở cửa sổ cho thoáng khí.",
+                    "Chỉ cần tắt bóng đèn ngủ, còn điều hòa vẫn bật 20°C suốt cả ngày để giữ mát.",
+                    "Bật cùng lúc 2 chiếc điều hòa ở mức 20°C để mỗi máy hoạt động nhẹ nhàng hơn."
+                ],
+                correctIndex: 0,
+                explanation: "Để điều hòa 26°C – 28°C kết hợp quạt, đóng kín cửa và tắt thiết bị khi ra khỏi phòng giúp giảm tiền điện, tăng tuổi thọ máy và bảo vệ môi trường."
+            },
+
+            // === NHÓM 4: SINH SẢN Ở THỰC VẬT CÓ HOA (6 câu) ===
+            {
+                id: 20,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Chọn cụm từ thích hợp điền vào chỗ trống: “Hoa là cơ quan sinh sản của thực vật có hoa. Hoa đơn tính chỉ có nhị hoặc nhụy, hoa lưỡng tính có ... trên cùng một hoa.”",
+                options: [
+                    "cả nhị và nhụy",
+                    "đài hoa và cuống hoa",
+                    "nhiều cánh hoa sặc sỡ",
+                    "hạt phấn và bầu nhụy tách rời"
+                ],
+                correctIndex: 0,
+                explanation: "Hoa lưỡng tính là hoa có cả nhị (cơ quan sinh dục đực) và nhụy (cơ quan sinh dục cái) trên cùng một bông hoa."
+            },
+            {
+                id: 21,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Xác định tính Đúng (Đ) – Sai (S) của 4 phát biểu sau:\na) Đầu nhụy nhận hạt phấn từ nhị gọi là sự thụ phấn.\nb) Mọi hoa thụ phấn nhờ côn trùng đều nhạt màu, không hương.\nc) Sau thụ tinh, noãn phát triển thành hạt, bầu nhụy thành quả.\nd) Hoa lưỡng tính chỉ có nhị hoặc chỉ có nhụy trên một hoa.",
+                options: [
+                    "a) Đúng;  b) Sai;  c) Đúng;  d) Sai.",
+                    "a) Đúng;  b) Đúng;  c) Sai;  d) Sai.",
+                    "a) Sai;  b) Sai;  c) Đúng;  d) Đúng.",
+                    "a) Đúng;  b) Sai;  c) Sai;  d) Đúng."
+                ],
+                correctIndex: 0,
+                explanation: "a) Đúng; b) Sai (hoa thụ phấn nhờ côn trùng thường có màu sặc sỡ, hương thơm, mật ngọt); c) Đúng; d) Sai (đó là hoa đơn tính)."
+            },
+            {
+                id: 22,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Thứ tự đúng của các giai đoạn sinh sản ở thực vật có hoa là gì?",
+                options: [
+                    "Thụ phấn → Thụ tinh → Hợp tử phát triển thành phôi → Noãn thành hạt, bầu nhụy thành quả.",
+                    "Thụ tinh → Thụ phấn → Noãn thành hạt, bầu nhụy thành quả → Hợp tử phát triển thành phôi.",
+                    "Hợp tử phát triển thành phôi → Thụ phấn → Thụ tinh → Noãn thành hạt, bầu nhụy thành quả.",
+                    "Noãn thành hạt, bầu nhụy thành quả → Thụ phấn → Thụ tinh → Hợp tử phát triển thành phôi."
+                ],
+                correctIndex: 0,
+                explanation: "Quá trình diễn ra lần lượt: (1) Hạt phấn rơi vào đầu nhụy (thụ phấn) → (2) Thụ tinh tạo hợp tử → (3) Hợp tử thành phôi → (4) Noãn thành hạt, bầu nhụy thành quả."
+            },
+            {
+                id: 23,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Em quan sát thấy một bông hoa chỉ có nhị mà không có nhụy. Bông hoa đó thuộc loại hoa nào?",
+                options: [
+                    "Hoa đơn tính.",
+                    "Hoa lưỡng tính.",
+                    "Hoa thụ phấn nhờ gió.",
+                    "Hoa không có cơ quan sinh sản."
+                ],
+                correctIndex: 0,
+                explanation: "Hoa chỉ có nhị (hoa đực) hoặc chỉ có nhụy (hoa cái) được gọi là hoa đơn tính (ví dụ: hoa bí, hoa mướp, hoa bầu)."
+            },
+            {
+                id: 24,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Hoa thường có những bộ phận chính nào và bộ phận nào phát triển thành quả sau khi thụ tinh?",
+                options: [
+                    "Gồm đài hoa, cánh hoa, nhị và nhụy; bầu nhụy phát triển thành quả sau khi thụ tinh.",
+                    "Gồm rễ, thân, lá và cánh hoa; đài hoa phát triển thành quả sau khi thụ tinh.",
+                    "Gồm cuống hoa, đài hoa và nhị; hạt phấn phát triển thành quả sau khi thụ tinh.",
+                    "Gồm cánh hoa, nhị và noãn; cánh hoa phát triển thành quả sau khi thụ tinh."
+                ],
+                correctIndex: 0,
+                explanation: "Một bông hoa đầy đủ thường có 4 bộ phận chính: đài hoa, cánh hoa, nhị và nhụy. Sau khi thụ tinh, bầu nhụy sẽ phát triển thành quả chứa hạt."
+            },
+            {
+                id: 25,
+                topicKey: "Thực vật",
+                topicLabel: "🌺 Sinh sản ở thực vật có hoa",
+                question: "Hoa thụ phấn nhờ côn trùng thường có đặc điểm gì và gồm những loài hoa tiêu biểu nào?",
+                options: [
+                    "Có màu sắc sặc sỡ, mật ngọt và hương thơm; ví dụ như hoa hướng dương, hoa hồng, hoa bí, hoa mướp.",
+                    "Cánh hoa nhỏ, màu sắc nhạt nhòa, không có mùi thơm; ví dụ như hoa lúa, hoa ngô, hoa lau.",
+                    "Không có cánh hoa và không có mật ngọt; ví dụ như hoa cỏ may, hoa phi lao.",
+                    "Chỉ nở vào ban đêm và không có nhị hoa; ví dụ như hoa bèo tây, hoa rêu."
+                ],
+                correctIndex: 0,
+                explanation: "Nhờ có màu sắc sặc sỡ, hương thơm và mật ngọt, hoa dễ thu hút ong, bướm đến hút mật và giúp hoa thụ phấn (như hoa hướng dương, hồng, cúc, bí, mướp...)."
+            },
+
+            // === NHÓM 5: CÁC NGUỒN NĂNG LƯỢNG SẠCH VÀ ỨNG DỤNG (5 câu) ===
+            {
+                id: 26,
+                topicKey: "Năng lượng sạch",
+                topicLabel: "☀️ Các nguồn năng lượng sạch",
+                question: "Hai nguồn năng lượng sạch nào dưới đây có thể được sử dụng phổ biến trong đời sống hằng ngày?",
+                options: [
+                    "Năng lượng mặt trời và năng lượng gió.",
+                    "Than đá và dầu mỏ.",
+                    "Khí đốt tự nhiên và xăng dầu.",
+                    "Củi khô và than tổ ong."
+                ],
+                correctIndex: 0,
+                explanation: "Năng lượng mặt trời, năng lượng gió và năng lượng nước chảy là các nguồn năng lượng sạch, tái tạo được và không gây ô nhiễm môi trường."
+            },
+            {
+                id: 27,
+                topicKey: "Năng lượng sạch",
+                topicLabel: "☀️ Các nguồn năng lượng sạch",
+                question: "Để sử dụng nguồn năng lượng tự nhiên giúp tiết kiệm điện và bảo vệ môi trường, gia đình bạn Lan nên làm gì?",
+                options: [
+                    "Sử dụng bình nước nóng năng lượng mặt trời và lắp đặt pin năng lượng mặt trời tạo điện.",
+                    "Mua máy phát điện chạy bằng xăng dầu đặt trong phòng khách để dùng hằng ngày.",
+                    "Đốt than tổ ong liên tục để đun nước tắm thay cho bình nóng lạnh.",
+                    "Bật đèn điện chiếu sáng ban ngày thay vì mở rèm đón ánh sáng mặt trời."
+                ],
+                correctIndex: 0,
+                explanation: "Lắp bình nước nóng năng lượng mặt trời hoặc pin mặt trời (cũng như dùng sức gió, sức nước) giúp tận dụng năng lượng tự nhiên, giảm tiền điện và bảo vệ môi trường."
+            },
+            {
+                id: 28,
+                topicKey: "Năng lượng sạch",
+                topicLabel: "☀️ Các nguồn năng lượng sạch",
+                question: "Cặp ứng dụng thực tiễn nào đúng với năng lượng mặt trời và năng lượng nước chảy?",
+                options: [
+                    "Mặt trời: phơi thóc, làm muối, phát điện pin mặt trời; Nước chảy: làm quay tua-bin nhà máy thủy điện, chạy thuyền bè.",
+                    "Mặt trời: làm quay tua-bin nhà máy thủy điện; Nước chảy: phơi khô quần áo và làm muối biển.",
+                    "Mặt trời: chạy động cơ xe máy; Nước chảy: thắp sáng đèn pin cầm tay.",
+                    "Mặt trời: làm quay cối xay gió; Nước chảy: sưởi ấm vào ban đêm không cần thiết bị."
+                ],
+                correctIndex: 0,
+                explanation: "Năng lượng mặt trời dùng để chiếu sáng, sưởi ấm, phơi nông sản, làm muối, phát điện; năng lượng nước chảy làm quay tua-bin thủy điện, bánh xe nước, chở hàng xuôi dòng."
+            },
+            {
+                id: 29,
+                topicKey: "Năng lượng sạch",
+                topicLabel: "☀️ Các nguồn năng lượng sạch",
+                question: "Các hoạt động: (1) Phơi thóc dưới nắng, (2) Thả diều, (3) Nhà máy thủy điện lần lượt sử dụng nguồn năng lượng nào?",
+                options: [
+                    "(1) Năng lượng mặt trời;  (2) Năng lượng gió;  (3) Năng lượng nước chảy.",
+                    "(1) Năng lượng gió;  (2) Năng lượng mặt trời;  (3) Năng lượng điện.",
+                    "(1) Năng lượng mặt trời;  (2) Năng lượng nước chảy;  (3) Năng lượng gió.",
+                    "(1) Năng lượng chất đốt;  (2) Năng lượng gió;  (3) Năng lượng mặt trời."
+                ],
+                correctIndex: 0,
+                explanation: "Phơi thóc cần ánh nắng (năng lượng mặt trời); thả diều cần sức gió (năng lượng gió); nhà máy thủy điện dùng sức nước (năng lượng nước chảy)."
+            },
+            {
+                id: 30,
+                topicKey: "Năng lượng sạch",
+                topicLabel: "☀️ Các nguồn năng lượng sạch",
+                question: "Một gia đình muốn có nước nóng phục vụ sinh hoạt hằng ngày mà vẫn tiết kiệm điện và thân thiện môi trường thì nên chọn giải pháp nào?",
+                options: [
+                    "Lắp đặt máy nước nóng năng lượng mặt trời (sử dụng năng lượng mặt trời).",
+                    "Đun nước sôi bằng bếp than tổ ong suốt cả ngày (sử dụng năng lượng chất đốt).",
+                    "Bật bình nóng lạnh chạy bằng điện lưới liên tục 24/24 giờ (sử dụng năng lượng điện).",
+                    "Dùng bếp ga đun từng ấm nước nhỏ để pha nước tắm (sử dụng khí đốt)."
+                ],
+                correctIndex: 0,
+                explanation: "Lắp đặt máy nước nóng năng lượng mặt trời tận dụng nguồn năng lượng sạch từ Mặt Trời để làm nóng nước an toàn, tiết kiệm."
+            }
+        ];
+
+        // === BIẾN TRẠNG THÁI ỨNG DỤNG ===
+        let soundEnabled = true;
+        let roundNumber = 0;
+        let bestScore = null;
+        let lastUsedQuestionIds = []; // Ghi nhớ câu hỏi lượt trước để ưu tiên chọn câu mới
+        let lastCorrectPosition = -1; // Tránh đáp án đúng lặp lại liên tục cùng vị trí
+
+        let currentQuiz = []; // Mảng 10 câu hỏi của lượt hiện tại
+        let currentIndex = 0;
+        let selectedOptionIdx = null;
+        let isAnswered = false;
+        let score = 0;
+        let userAnswersHistory = []; // Lưu chi tiết từng câu đã làm
+        let wrongQuestionsPool = []; // Danh sách câu trả lời sai trong lượt gần nhất
+        let isReviewWrongMode = false;
+
+        // === HỆ THỐNG ÂM THANH TONE.JS ===
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -6;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                if (!synth) return;
+
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    // Giai điệu vui tươi chúc mừng
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.09);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.18);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.27);
+                } else if (type === 'wrong') {
+                    // Âm thanh trầm nhẹ nhàng động viên
+                    synth.triggerAttackRelease("E4", "16n", now);
+                    synth.triggerAttackRelease("C4", "8n", now + 0.14);
+                } else if (type === 'finish') {
+                    // Fanfare hoàn thành lượt chơi
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                    synth.triggerAttackRelease(["D5", "F5", "A5"], "8n", now + 0.18);
+                    synth.triggerAttackRelease(["E5", "G5", "C6"], "4n", now + 0.36);
+                }
+            } catch (e) {
+                console.warn("Audio fallback:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+            if (soundEnabled) playSound('click');
+        }
+
+        // === HIỆU ỨNG PHÁO HOA & RUNG MÀN HÌNH ===
+        function triggerCelebrationConfetti(isBig = false) {
+            if (typeof confetti !== 'function') return;
+            if (isBig) {
+                confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+                setTimeout(() => {
+                    confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 } });
+                }, 250);
+            } else {
+                confetti({
+                    particleCount: 45,
+                    spread: 60,
+                    origin: { y: 0.7 },
+                    colors: ['#38bdf8', '#4ade80', '#fbbf24', '#f472b6']
+                });
+            }
+        }
+
+        function triggerGentleShake() {
+            const container = document.getElementById('appContainer');
+            container.classList.remove('shake-error');
+            void container.offsetWidth; // Force reflow
+            container.classList.add('shake-error');
+        }
+
+        // === THUẬT TOÁN XÁO TRỘN NGẪU NHIÊN (FISHER-YATES) ===
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * Chuẩn bị câu hỏi với đáp án xáo trộn và tránh để đáp án đúng
+         * xuất hiện liên tục ở cùng một vị trí A, B, C, D.
+         */
+        function prepareShuffledQuestion(rawQuestion) {
+            const correctText = rawQuestion.options[rawQuestion.correctIndex];
+            let shuffledOptions = shuffleArray(rawQuestion.options);
+            let newCorrectIdx = shuffledOptions.indexOf(correctText);
+
+            // Nếu vị trí đáp án đúng trùng với câu liền trước, xáo trộn lại tối đa 5 lần để đổi vị trí
+            let attempts = 0;
+            while (newCorrectIdx === lastCorrectPosition && attempts < 5) {
+                shuffledOptions = shuffleArray(rawQuestion.options);
+                newCorrectIdx = shuffledOptions.indexOf(correctText);
+                attempts++;
+            }
+            lastCorrectPosition = newCorrectIdx;
+
+            return {
+                ...rawQuestion,
+                shuffledOptions: shuffledOptions,
+                shuffledCorrectIndex: newCorrectIdx
+            };
+        }
+
+        /**
+         * Chọn ngẫu nhiên 10 câu hỏi không trùng lặp từ kho 30 câu,
+         * ưu tiên các câu chưa xuất hiện ở lượt liền trước để học sinh ôn toàn diện.
+         */
+        function pick10RandomQuestions() {
+            const freshQuestions = QUESTION_BANK.filter(q => !lastUsedQuestionIds.includes(q.id));
+            let selectedRaw = [];
+
+            if (freshQuestions.length >= 10) {
+                selectedRaw = shuffleArray(freshQuestions).slice(0, 10);
+            } else {
+                const remainingNeeded = 10 - freshQuestions.length;
+                const recycled = shuffleArray(
+                    QUESTION_BANK.filter(q => lastUsedQuestionIds.includes(q.id))
+                ).slice(0, remainingNeeded);
+                selectedRaw = shuffleArray([...freshQuestions, ...recycled]);
+            }
+
+            lastUsedQuestionIds = selectedRaw.map(q => q.id);
+            lastCorrectPosition = -1;
+            return selectedRaw.map(q => prepareShuffledQuestion(q));
+        }
+
+        // === ĐIỀU HƯỚNG MÀN HÌNH ===
+        function showScreen(screenId) {
+            ['homeScreen', 'quizScreen', 'resultScreen', 'knowledgeScreen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('flex');
+            });
+            const target = document.getElementById(screenId);
+            target.classList.remove('hidden');
+            target.classList.add('flex');
+        }
+
+        function openModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function confirmGoHome() {
+            openModal('confirmExitModal');
+        }
+
+        function goHome() {
+            document.getElementById('homeRoundCount').textContent = roundNumber;
+            document.getElementById('homeBestScore').textContent = bestScore !== null ? `${bestScore}/10` : '-';
+            showScreen('homeScreen');
+        }
+
+        // === BẮT ĐẦU LƯỢT ÔN TẬP 10 CÂU MỚI ===
+        function startNewQuiz() {
+            playSound('click');
+            roundNumber++;
+            isReviewWrongMode = false;
+            currentQuiz = pick10RandomQuestions();
+            currentIndex = 0;
+            score = 0;
+            userAnswersHistory = [];
+            wrongQuestionsPool = [];
+
+            document.getElementById('roundBadge').textContent = `Lượt ôn tập #${roundNumber}`;
+            document.getElementById('reviewModeBadge').classList.add('hidden');
+            showScreen('quizScreen');
+            renderCurrentQuestion();
+        }
+
+        // === BẮT ĐẦU LÀM LẠI CÁC CÂU ĐÃ TRẢ LỜI SAI ===
+        function startWrongQuestionsReview() {
+            if (wrongQuestionsPool.length === 0) return;
+            playSound('click');
+            isReviewWrongMode = true;
+            lastCorrectPosition = -1;
+            currentQuiz = shuffleArray(wrongQuestionsPool).map(q => prepareShuffledQuestion(q));
+            currentIndex = 0;
+            score = 0;
+            userAnswersHistory = [];
+
+            document.getElementById('roundBadge').textContent = `Luyện lại ${currentQuiz.length} câu sai`;
+            document.getElementById('reviewModeBadge').classList.remove('hidden');
+            showScreen('quizScreen');
+            renderCurrentQuestion();
+        }
+
+        // === HIỂN THỊ CÂU HỎI HIỆN TẠI ===
+        function renderCurrentQuestion() {
+            const q = currentQuiz[currentIndex];
+            const total = currentQuiz.length;
+            selectedOptionIdx = null;
+            isAnswered = false;
+
+            // Cập nhật thanh thông tin & tiến độ
+            document.getElementById('currentScoreDisplay').textContent = score;
+            document.getElementById('questionProgressText').textContent = `${currentIndex + 1}/${total}`;
+            const progressPercent = ((currentIndex + 1) / total) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+
+            document.getElementById('topicTag').textContent = q.topicLabel;
+            document.getElementById('origQuestionNum').textContent = `Phiếu ôn tập • Câu #${q.id}`;
+            document.getElementById('questionText').textContent = q.question;
+
+            // Hiển thị biển báo điện giật cho Câu 18 nếu có
+            const illusDiv = document.getElementById('questionIllustration');
+            if (q.hasWarningSign) {
+                illusDiv.classList.remove('hidden');
+                illusDiv.innerHTML = `
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 flex flex-col items-center">
+                        <svg class="w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 120 105" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M60 8L112 96H8L60 8Z" fill="#FACC15" stroke="#0F172A" stroke-width="7" stroke-linejoin="round"/>
+                            <path d="M63 32L47 60H61L55 83L75 53H60L63 32Z" fill="#0F172A"/>
+                        </svg>
+                        <span class="text-xs font-bold text-slate-500 mt-1">Hình minh họa biển báo</span>
+                    </div>
+                `;
+            } else {
+                illusDiv.classList.add('hidden');
+                illusDiv.innerHTML = '';
+            }
+
+            // Render 4 phương án A, B, C, D
+            const letters = ['A', 'B', 'C', 'D'];
+            const badgeColors = [
+                'bg-sky-100 text-sky-700',
+                'bg-emerald-100 text-emerald-700',
+                'bg-amber-100 text-amber-700',
+                'bg-purple-100 text-purple-700'
+            ];
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = q.shuffledOptions.map((optText, idx) => `
+                <button
+                    id="optBtn_${idx}"
+                    onclick="selectOption(${idx})"
+                    class="option-card bg-white rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 shadow-sm cursor-pointer w-full"
+                >
+                    <span id="optBadge_${idx}" class="${badgeColors[idx]} font-display font-bold text-lg sm:text-xl w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-base sm:text-lg font-bold text-slate-700 leading-snug flex-1">
+                        ${optText}
+                    </span>
+                </button>
+            `).join('');
+
+            // Ẩn feedback, reset nút xác nhận
+            document.getElementById('feedbackBox').classList.add('hidden');
+            const confirmBtn = document.getElementById('confirmBtn');
+            confirmBtn.classList.remove('hidden');
+            confirmBtn.disabled = true;
+
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.classList.add('hidden');
+            nextBtn.innerHTML = (currentIndex === total - 1) ? 'XEM KẾT QUẢ 🏆' : 'TIẾP THEO ➡️';
+        }
+
+        // === CHỌN ĐÁP ÁN ===
+        function selectOption(idx) {
+            if (isAnswered) return; // Không cho đổi đáp án sau khi xác nhận
+            playSound('click');
+            selectedOptionIdx = idx;
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`optBtn_${i}`);
+                if (i === idx) {
+                    btn.classList.add('option-selected');
+                } else {
+                    btn.classList.remove('option-selected');
+                }
+            }
+            document.getElementById('confirmBtn').disabled = false;
+        }
+
+        // === XÁC NHẬN ĐÁP ÁN ===
+        function confirmAnswer() {
+            if (selectedOptionIdx === null || isAnswered) return;
+            isAnswered = true;
+
+            const q = currentQuiz[currentIndex];
+            const correctIdx = q.shuffledCorrectIndex;
+            const isCorrect = (selectedOptionIdx === correctIdx);
+            const letters = ['A', 'B', 'C', 'D'];
+
+            // Khóa tất cả các thẻ đáp án & tô màu kết quả
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`optBtn_${i}`);
+                btn.classList.add('disabled', 'cursor-default');
+                btn.classList.remove('option-selected');
+
+                if (i === correctIdx) {
+                    btn.classList.add('option-correct');
+                } else if (i === selectedOptionIdx && !isCorrect) {
+                    btn.classList.add('option-wrong');
+                }
+            }
+
+            // Hiển thị hộp phản hồi & giải thích
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackExplanation = document.getElementById('feedbackExplanation');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('currentScoreDisplay').textContent = score;
+                playSound('correct');
+                triggerCelebrationConfetti(false);
+
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                feedbackIcon.textContent = isReviewWrongMode ? '🌟' : '🎉';
+                feedbackTitle.textContent = isReviewWrongMode
+                    ? 'Tuyệt vời! Em đã chinh phục được câu từng làm sai!'
+                    : 'Chính xác! Em giỏi quá!';
+                feedbackExplanation.innerHTML = `<span class="font-bold">Giải thích:</span> ${q.explanation}`;
+            } else {
+                playSound('wrong');
+                triggerGentleShake();
+
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                feedbackIcon.textContent = '💡';
+                feedbackTitle.textContent = `Chưa đúng rồi, cố lên nhé! Đáp án đúng là ${letters[correctIdx]}.`;
+                feedbackExplanation.innerHTML = `
+                    <div class="mb-1"><span class="font-bold">Đáp án đúng:</span> ${letters[correctIdx]}. ${q.shuffledOptions[correctIdx]}</div>
+                    <div><span class="font-bold">Giải thích:</span> ${q.explanation}</div>
+                `;
+            }
+
+            // Lưu lịch sử trả lời
+            userAnswersHistory.push({
+                questionObj: q,
+                userSelectedText: q.shuffledOptions[selectedOptionIdx],
+                correctText: q.shuffledOptions[correctIdx],
+                isCorrect: isCorrect
+            });
+
+            // Chuyển nút Xác nhận thành nút Tiếp theo
+            document.getElementById('confirmBtn').classList.add('hidden');
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        // === CHUYỂN CÂU TIẾP THEO HOẶC KẾT THÚC ===
+        function nextQuestion() {
+            playSound('click');
+            if (currentIndex < currentQuiz.length - 1) {
+                currentIndex++;
+                renderCurrentQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // === HIỂN THỊ MÀN HÌNH KẾT QUẢ ===
+        function showResults() {
+            const total = currentQuiz.length;
+            const correctCount = score;
+            const wrongCount = total - correctCount;
+            const scoreOn10 = isReviewWrongMode
+                ? Math.round((correctCount / total) * 10)
+                : correctCount;
+            const accuracy = Math.round((correctCount / total) * 100);
+
+            if (!isReviewWrongMode) {
+                if (bestScore === null || scoreOn10 > bestScore) {
+                    bestScore = scoreOn10;
+                }
+            }
+
+            // Cập nhật danh sách câu sai để ôn tập lại
+            wrongQuestionsPool = userAnswersHistory
+                .filter(item => !item.isCorrect)
+                .map(item => item.questionObj);
+
+            // Xếp loại kết quả theo đúng thang điểm yêu cầu
+            let trophy = '🏆';
+            let rankTitle = '';
+            let rankDesc = '';
+
+            if (scoreOn10 >= 9) {
+                trophy = '🏆';
+                rankTitle = 'SIÊU ĐỈNH!';
+                rankDesc = 'Em đã nắm rất tốt kiến thức.';
+                triggerCelebrationConfetti(true);
+            } else if (scoreOn10 >= 7) {
+                trophy = '🥇';
+                rankTitle = 'RẤT TỐT!';
+                rankDesc = 'Em hãy cố gắng thêm nhé.';
+                triggerCelebrationConfetti(false);
+            } else if (scoreOn10 >= 5) {
+                trophy = '🥈';
+                rankTitle = 'KHÁ TỐT!';
+                rankDesc = 'Em cần ôn thêm một số kiến thức.';
+            } else {
+                trophy = '🌱';
+                rankTitle = 'CỐ GẮNG LÊN!';
+                rankDesc = 'Hãy luyện tập thêm để tiến bộ.';
+            }
+
+            playSound('finish');
+
+            document.getElementById('resultTrophy').textContent = trophy;
+            document.getElementById('resultRankTitle').textContent = rankTitle;
+            document.getElementById('resultRankDesc').textContent = rankDesc;
+            document.getElementById('finalScoreText').textContent = scoreOn10;
+            document.getElementById('finalCorrectCount').textContent = `${correctCount}/${total}`;
+            document.getElementById('finalWrongCount').textContent = `${wrongCount}/${total}`;
+            document.getElementById('finalAccuracyText').textContent = `${accuracy}%`;
+
+            // Ẩn/hiện nút Xem lại câu sai
+            const retryWrongBtn = document.getElementById('retryWrongBtn');
+            document.getElementById('wrongBadgeCount').textContent = wrongQuestionsPool.length;
+            if (wrongQuestionsPool.length > 0) {
+                retryWrongBtn.classList.remove('hidden');
+            } else {
+                retryWrongBtn.classList.add('hidden');
+            }
+
+            // Render danh sách chi tiết từng câu
+            const summaryList = document.getElementById('resultSummaryList');
+            summaryList.innerHTML = userAnswersHistory.map((item, idx) => `
+                <div class="rounded-2xl p-4 border-2 ${item.isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/80 border-rose-200'}">
+                    <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <span class="font-bold text-slate-800 text-sm sm:text-base">
+                            <span class="inline-block px-2 py-0.5 rounded-lg text-xs text-white mr-1.5 ${item.isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}">
+                                ${item.isCorrect ? '✓ Đúng' : '✕ Sai'}
+                            </span>
+                            Câu ${idx + 1}: ${item.questionObj.question}
+                        </span>
+                    </div>
+                    <div class="text-xs sm:text-sm space-y-1 pl-1">
+                        <div class="${item.isCorrect ? 'text-emerald-700 font-bold' : 'text-rose-700 font-semibold'}">
+                            • Em chọn: ${item.userSelectedText}
+                        </div>
+                        ${!item.isCorrect ? `
+                            <div class="text-emerald-700 font-bold">
+                                • Đáp án đúng: ${item.correctText}
+                            </div>
+                            <div class="text-slate-600 bg-white/80 p-2 rounded-xl mt-1 border border-rose-100">
+                                💡 <strong>Giải thích:</strong> ${item.questionObj.explanation}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            showScreen('resultScreen');
+        }
+
+        // === KHO KIẾN THỨC 30 CÂU ===
+        function openKnowledgeBank() {
+            playSound('click');
+            filterKnowledge('all');
+            showScreen('knowledgeScreen');
+        }
+
+        function filterKnowledge(topic) {
+            playSound('click');
+            document.querySelectorAll('.topic-filter-btn').forEach(btn => {
+                if (btn.dataset.topic === topic) {
+                    btn.classList.remove('bg-purple-100', 'text-purple-700');
+                    btn.classList.add('bg-purple-600', 'text-white');
+                } else {
+                    btn.classList.add('bg-purple-100', 'text-purple-700');
+                    btn.classList.remove('bg-purple-600', 'text-white');
+                }
+            });
+
+            const filtered = topic === 'all'
+                ? QUESTION_BANK
+                : QUESTION_BANK.filter(q => q.topicKey === topic);
+
+            const listDiv = document.getElementById('knowledgeList');
+            listDiv.innerHTML = filtered.map(q => `
+                <div class="bg-white border-2 border-purple-100 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
+                            ${q.topicLabel}
+                        </span>
+                        <span class="text-xs font-bold text-slate-400">Câu ${q.id}/30</span>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-sm sm:text-base mb-2">${q.question}</h4>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs sm:text-sm text-emerald-900 mb-1.5">
+                        <strong>✅ Đáp án đúng:</strong> ${q.options[q.correctIndex]}
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600">
+                        <strong>💡 Ghi nhớ:</strong> ${q.explanation}
+                    </p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
