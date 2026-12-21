@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ôn tập Lịch sử & Địa lí Lớp 5</title>
+    <style>
+        /* Biến màu sắc và thiết lập chung */
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #f59e0b;
+            --success: #16a34a;
+            --success-bg: #dcfce7;
+            --danger: #dc2626;
+            --danger-bg: #fee2e2;
+            --bg-gradient-1: #e0f2fe;
+            --bg-gradient-2: #fef3c7;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, var(--bg-gradient-1) 0%, var(--bg-gradient-2) 100%);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        /* Canvas cho hiệu ứng pháo hoa và pháo giấy */
+        #effectsCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Khung ứng dụng chính */
+        .app-container {
+            width: 100%;
+            max-width: 760px;
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            transition: transform 0.2s ease;
+        }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            padding: 18px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .app-header h1 {
+            font-size: clamp(1.2rem, 4vw, 1.6rem);
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .app-header p {
+            font-size: 0.9rem;
+            opacity: 0.95;
+            margin-top: 4px;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .sound-toggle:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* Nội dung các màn hình */
+        .screen {
+            display: none;
+            padding: 24px;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Màn hình bắt đầu */
+        .welcome-box {
+            text-align: center;
+            padding: 16px 8px;
+        }
+
+        .welcome-icon {
+            font-size: 4rem;
+            margin-bottom: 12px;
+            display: inline-block;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+        }
+
+        .welcome-desc {
+            color: var(--text-muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            text-align: center;
+        }
+
+        .info-card .icon {
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+        }
+
+        .info-card .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .info-card .val {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        /* Nút bấm nổi bật */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 32px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 0 #1e3a8a;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            box-shadow: 0 4px 0 #14532d;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            box-shadow: 0 4px 0 #92400e;
+        }
+
+        .btn-outline {
+            background: #f1f5f9;
+            color: var(--text-main);
+            box-shadow: 0 4px 0 #cbd5e1;
+        }
+
+        .mode-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        /* Thanh trạng thái trong bài làm */
+        .quiz-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .badge-q {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .badge-cat {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .badge-score {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        /* Thanh tiến trình */
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        /* Câu hỏi */
+        .question-box {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            margin-bottom: 18px;
+        }
+
+        .question-text {
+            font-size: clamp(1.05rem, 3vw, 1.25rem);
+            font-weight: 700;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        /* Danh sách đáp án */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .option-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            text-align: left;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 3px 0 #e2e8f0;
+            min-height: 58px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #eff6ff;
+            transform: translateY(-1px);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.85;
+        }
+
+        .option-letter {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-text {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        /* Trạng thái Đúng / Sai */
+        .option-btn.correct {
+            background: var(--success-bg);
+            border-color: var(--success);
+            color: #14532d;
+            box-shadow: 0 3px 0 #86efac;
+            opacity: 1;
+        }
+
+        .option-btn.correct .option-letter {
+            background: var(--success);
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+            color: #7f1d1d;
+            box-shadow: 0 3px 0 #fca5a5;
+            opacity: 1;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Hộp phản hồi sau khi trả lời */
+        .feedback-box {
+            margin-top: 18px;
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            font-size: 0.98rem;
+            line-height: 1.5;
+            font-weight: 600;
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .feedback-box.show {
+            display: block;
+        }
+
+        .feedback-box.success {
+            background: var(--success-bg);
+            color: #14532d;
+            border: 2px solid #86efac;
+        }
+
+        .feedback-box.error {
+            background: var(--danger-bg);
+            color: #7f1d1d;
+            border: 2px solid #fca5a5;
+        }
+
+        .quiz-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Hiệu ứng rung lắc khi sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-10px) rotate(-0.5deg); }
+            30% { transform: translateX(10px) rotate(0.5deg); }
+            45% { transform: translateX(-8px); }
+            60% { transform: translateX(8px); }
+            75% { transform: translateX(-4px); }
+            90% { transform: translateX(4px); }
+        }
+
+        .shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Hiệu ứng nảy nhẹ khi đúng */
+        @keyframes pulsePop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .pop {
+            animation: pulsePop 0.35s ease;
+        }
+
+        /* Màn hình kết quả */
+        .result-box {
+            text-align: center;
+            padding: 16px 8px;
+        }
+
+        .result-trophy {
+            font-size: 4.5rem;
+            margin-bottom: 10px;
+        }
+
+        .result-score-circle {
+            width: 140px;
+            height: 140px;
+            margin: 16px auto;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            border: 6px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+        }
+
+        .result-score-num {
+            font-size: 2.3rem;
+            font-weight: 900;
+            color: var(--primary-dark);
+            line-height: 1;
+        }
+
+        .result-score-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .result-msg {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .result-sub {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            font-size: 0.98rem;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .stat-item {
+            background: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px 6px;
+        }
+
+        .stat-item .num {
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .stat-item .lbl {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .footer-note {
+            margin-top: 14px;
+            font-size: 0.82rem;
+            color: #475569;
+            text-align: center;
+            opacity: 0.85;
+        }
+
+        /* Tối ưu cho màn hình điện thoại nhỏ */
+        @media (max-width: 520px) {
+            body {
+                padding: 8px;
+            }
+            .screen {
+                padding: 16px;
+            }
+            .app-header {
+                padding: 14px 48px 14px 16px;
+            }
+            .option-btn {
+                padding: 12px 12px;
+                gap: 10px;
+            }
+            .btn {
+                width: 100%;
+                padding: 14px 20px;
+            }
+            .result-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas hiển thị hiệu ứng pháo hoa và pháo giấy -->
+    <canvas id="effectsCanvas"></canvas>
+
+    <!-- Khung ứng dụng chính -->
+    <main class="app-container" id="appCard">
+        <header class="app-header">
+            <h1>🎓 ÔN TẬP LỊCH SỬ & ĐỊA LÍ LỚP 5</h1>
+            <p>Ngân hàng 54 câu hỏi • Hoạt động ngoại tuyến</p>
+            <button class="sound-toggle" id="soundToggle" title="Bật/Tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">🔊</button>
+        </header>
+
+        <!-- Màn hình 1: Bắt đầu -->
+        <section class="screen active" id="startScreen">
+            <div class="welcome-box">
+                <div class="welcome-icon">🇻🇳</div>
+                <h2 class="welcome-title">Chào mừng em đến với bài ôn tập!</h2>
+                <p class="welcome-desc">
+                    Mỗi lượt chơi sẽ chọn ngẫu nhiên các câu hỏi không trùng lặp từ ngân hàng <strong>54 câu hỏi Lịch sử và Địa lí lớp 5</strong>. Đáp án A, B, C, D luôn được xáo trộn tự động.
+                </p>
+
+                <div class="info-grid">
+                    <div class="info-card">
+                        <div class="icon">📚</div>
+                        <div class="val">54 câu</div>
+                        <div class="label">Ngân hàng câu hỏi</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="icon">🔀</div>
+                        <div class="val">Tự động</div>
+                        <div class="label">Xáo trộn đáp án</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="icon">🎆</div>
+                        <div class="val">Sống động</div>
+                        <div class="label">Âm thanh & Pháo hoa</div>
+                    </div>
+                </div>
+
+                <div class="mode-buttons">
+                    <button class="btn btn-primary" onclick="startQuiz(15)">
+                        🚀 Chơi lượt 15 câu
+                    </button>
+                    <button class="btn btn-secondary" onclick="startQuiz(54)">
+                        🏆 Luyện toàn bộ 54 câu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Màn hình 2: Làm bài trắc nghiệm -->
+        <section class="screen" id="quizScreen">
+            <div class="quiz-topbar">
+                <span class="badge badge-q" id="questionCounter">Câu 1 / 15</span>
+                <span class="badge badge-cat" id="questionCategory">Lịch sử</span>
+                <span class="badge badge-score" id="scoreBadge">Điểm: 0</span>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="question-box">
+                <div class="question-text" id="questionText">Đang tải câu hỏi...</div>
+            </div>
+
+            <div class="options-grid" id="optionsContainer">
+                <!-- Các đáp án sẽ được tạo bằng JavaScript -->
+            </div>
+
+            <div class="feedback-box" id="feedbackBox"></div>
+
+            <div class="quiz-footer">
+                <button class="btn btn-outline" onclick="confirmBackHome()" style="margin-right: auto; padding: 10px 18px; font-size: 0.9rem;">
+                    🏠 Trang chủ
+                </button>
+                <button class="btn btn-success" id="nextBtn" onclick="nextQuestion()" style="display: none;">
+                    Câu tiếp theo ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- Màn hình 3: Kết quả -->
+        <section class="screen" id="resultScreen">
+            <div class="result-box">
+                <div class="result-trophy" id="resultTrophy">🏆</div>
+                <h2 class="result-msg" id="resultMessage">Xuất sắc!</h2>
+                <p class="result-sub" id="resultSub">Em đã hoàn thành lượt ôn tập rất tốt.</p>
+
+                <div class="result-score-circle">
+                    <span class="result-score-num" id="finalScore">150</span>
+                    <span class="result-score-label" id="finalScoreUnit">ĐIỂM</span>
+                </div>
+
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <div class="num" style="color: var(--success);" id="statCorrect">0</div>
+                        <div class="lbl">Trả lời đúng</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="num" style="color: var(--danger);" id="statWrong">0</div>
+                        <div class="lbl">Trả lời sai</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="num" style="color: var(--primary);" id="statPercent">0%</div>
+                        <div class="lbl">Độ chính xác</div>
+                    </div>
+                </div>
+
+                <div class="mode-buttons">
+                    <button class="btn btn-primary" onclick="startQuiz(currentMode)">
+                        🔄 Chơi lượt mới
+                    </button>
+                    <button class="btn btn-outline" onclick="goHome()">
+                        🏠 Về trang chủ
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="footer-note">
+        Ứng dụng học tập ngoại tuyến • Không cần kết nối Internet • Hoạt động trên điện thoại & máy tính
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * 1. NGÂN HÀNG 54 CÂU HỎI LỊCH SỬ & ĐỊA LÍ LỚP 5
+         * Mỗi câu hỏi lưu danh sách options dưới dạng đối tượng { text, isCorrect }.
+         * Điều này đảm bảo khi xáo trộn vị trí A, B, C, D, trạng thái ĐÚNG/SAI
+         * luôn gắn liền chặt chẽ với nội dung của phương án đó.
+         * =========================================================================
+         */
+        const QUESTION_BANK = [
+            // --- PHẦN ĐỊA LÍ (27 câu) ---
+            {
+                category: "Địa lí",
+                question: "Việt Nam nằm ở khu vực nào của châu Á?",
+                options: [
+                    { text: "Đông Nam Á", isCorrect: true },
+                    { text: "Đông Á", isCorrect: false },
+                    { text: "Nam Á", isCorrect: false },
+                    { text: "Tây Á", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Trên đất liền, nước ta giáp với những quốc gia nào?",
+                options: [
+                    { text: "Trung Quốc, Lào, Cam-pu-chia", isCorrect: true },
+                    { text: "Trung Quốc, Thái Lan, Lào", isCorrect: false },
+                    { text: "Lào, Cam-pu-chia, Mi-an-ma", isCorrect: false },
+                    { text: "Trung Quốc, Thái Lan, Ma-lai-xi-a", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Diện tích phần đất liền của nước ta rộng khoảng bao nhiêu ki-lô-mét vuông?",
+                options: [
+                    { text: "Khoảng 330 000 km²", isCorrect: true },
+                    { text: "Khoảng 230 000 km²", isCorrect: false },
+                    { text: "Khoảng 430 000 km²", isCorrect: false },
+                    { text: "Khoảng 530 000 km²", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Vùng biển nước ta là một bộ phận của biển nào?",
+                options: [
+                    { text: "Biển Đông", isCorrect: true },
+                    { text: "Biển Đỏ", isCorrect: false },
+                    { text: "Biển Đen", isCorrect: false },
+                    { text: "Biển Địa Trung Hải", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Trên phần đất liền nước ta, diện tích đồi núi chiếm khoảng bao nhiêu?",
+                options: [
+                    { text: "3/4 diện tích", isCorrect: true },
+                    { text: "1/4 diện tích", isCorrect: false },
+                    { text: "1/2 diện tích", isCorrect: false },
+                    { text: "2/3 diện tích", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Đỉnh núi cao nhất nước ta, được mệnh danh là \"Nóc nhà Đông Dương\", là đỉnh nào?",
+                options: [
+                    { text: "Đỉnh Phan-xi-păng", isCorrect: true },
+                    { text: "Đỉnh Ngọc Linh", isCorrect: false },
+                    { text: "Đỉnh Lang Biang", isCorrect: false },
+                    { text: "Đỉnh Pu Ta Leng", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Hai đồng bằng lớn nhất ở nước ta là:",
+                options: [
+                    { text: "Đồng bằng Bắc Bộ và đồng bằng Nam Bộ", isCorrect: true },
+                    { text: "Đồng bằng Bắc Bộ và đồng bằng duyên hải miền Trung", isCorrect: false },
+                    { text: "Đồng bằng Thanh - Nghệ - Tĩnh và đồng bằng Nam Bộ", isCorrect: false },
+                    { text: "Đồng bằng sông Mã và đồng bằng sông Cả", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Nước ta có kiểu khí hậu nào?",
+                options: [
+                    { text: "Nhiệt đới gió mùa", isCorrect: true },
+                    { text: "Ôn đới lục địa", isCorrect: false },
+                    { text: "Hàn đới", isCorrect: false },
+                    { text: "Hoang mạc khô hạn", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Khí hậu miền Bắc và miền Nam nước ta có sự khác nhau chủ yếu là do đâu?",
+                options: [
+                    { text: "Miền Bắc có mùa đông lạnh, miền Nam nóng quanh năm", isCorrect: true },
+                    { text: "Miền Bắc nóng quanh năm, miền Nam có mùa đông lạnh", isCorrect: false },
+                    { text: "Miền Bắc ít mưa, miền Nam có tuyết rơi", isCorrect: false },
+                    { text: "Hai miền có khí hậu hoàn toàn giống nhau", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Con sông nào là con sông lớn nhất ở miền Bắc nước ta?",
+                options: [
+                    { text: "Sông Hồng", isCorrect: true },
+                    { text: "Sông Mê Công", isCorrect: false },
+                    { text: "Sông Đồng Nai", isCorrect: false },
+                    { text: "Sông Hương", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Hai con sông lớn nhất ở miền Nam nước ta là:",
+                options: [
+                    { text: "Sông Tiền và sông Hậu (thuộc hệ thống sông Mê Công)", isCorrect: true },
+                    { text: "Sông Hồng và sông Đà", isCorrect: false },
+                    { text: "Sông Lô và sông Gâm", isCorrect: false },
+                    { text: "Sông Mã và sông Lam", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Loại đất nào có diện tích lớn nhất ở nước ta, phân bố chủ yếu ở vùng đồi núi?",
+                options: [
+                    { text: "Đất phe-ra-lít", isCorrect: true },
+                    { text: "Đất phù sa", isCorrect: false },
+                    { text: "Đất cát biển", isCorrect: false },
+                    { text: "Đất mặn", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Rừng rậm nhiệt đới nước ta có đặc điểm nổi bật nào?",
+                options: [
+                    { text: "Cây cối xanh tốt quanh năm, có nhiều tầng tán", isCorrect: true },
+                    { text: "Chỉ có các loại cỏ thấp và xương rồng", isCorrect: false },
+                    { text: "Rụng hết lá vào mùa đông lạnh giá", isCorrect: false },
+                    { text: "Chỉ có một loại cây thông duy nhất", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Việt Nam có bao nhiêu dân tộc anh em cùng chung sống?",
+                options: [
+                    { text: "54 dân tộc", isCorrect: true },
+                    { text: "45 dân tộc", isCorrect: false },
+                    { text: "50 dân tộc", isCorrect: false },
+                    { text: "63 dân tộc", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Dân tộc nào có số dân đông nhất ở nước ta?",
+                options: [
+                    { text: "Dân tộc Kinh", isCorrect: true },
+                    { text: "Dân tộc Tày", isCorrect: false },
+                    { text: "Dân tộc Thái", isCorrect: false },
+                    { text: "Dân tộc Mường", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Dân cư nước ta phân bố như thế nào?",
+                options: [
+                    { text: "Không đều, tập trung đông ở đồng bằng và ven biển", isCorrect: true },
+                    { text: "Rất đều giữa đồng bằng và miền núi", isCorrect: false },
+                    { text: "Tập trung đông nhất ở vùng núi cao", isCorrect: false },
+                    { text: "Chỉ sống tập trung ở khu vực hải đảo", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Ngành trồng trọt ở nước ta chiếm vai trò quan trọng nhất là trồng cây gì?",
+                options: [
+                    { text: "Cây lúa gạo", isCorrect: true },
+                    { text: "Cây lúa mì", isCorrect: false },
+                    { text: "Cây cao su", isCorrect: false },
+                    { text: "Cây cà phê", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Vùng nào của nước ta trồng nhiều cây công nghiệp lâu năm nhất (cà phê, cao su, hồ tiêu)?",
+                options: [
+                    { text: "Tây Nguyên và Đông Nam Bộ", isCorrect: true },
+                    { text: "Đồng bằng Bắc Bộ", isCorrect: false },
+                    { text: "Đồng bằng duyên hải miền Trung", isCorrect: false },
+                    { text: "Vùng biển đảo", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Nước ta có thế mạnh rất lớn để phát triển ngành đánh bắt và nuôi trồng thủy sản là nhờ:",
+                options: [
+                    { text: "Có vùng biển rộng, nhiều sông ngòi, kênh rạch", isCorrect: true },
+                    { text: "Có nhiều đỉnh núi cao phủ tuyết", isCorrect: false },
+                    { text: "Có khí hậu lạnh quanh năm", isCorrect: false },
+                    { text: "Có diện tích sa mạc rộng lớn", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Thủ đô của nước Cộng hòa xã hội chủ nghĩa Việt Nam là:",
+                options: [
+                    { text: "Hà Nội", isCorrect: true },
+                    { text: "Thành phố Hồ Chí Minh", isCorrect: false },
+                    { text: "Đà Nẵng", isCorrect: false },
+                    { text: "Huế", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Thành phố nào là trung tâm kinh tế lớn nhất của cả nước?",
+                options: [
+                    { text: "Thành phố Hồ Chí Minh", isCorrect: true },
+                    { text: "Hải Phòng", isCorrect: false },
+                    { text: "Cần Thơ", isCorrect: false },
+                    { text: "Đà Lạt", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Hai quần đảo lớn của Việt Nam nằm trên Biển Đông là:",
+                options: [
+                    { text: "Quần đảo Hoàng Sa và quần đảo Trường Sa", isCorrect: true },
+                    { text: "Quần đảo Cát Bà và quần đảo Phú Quốc", isCorrect: false },
+                    { text: "Quần đảo Côn Đảo và quần đảo Cô Tô", isCorrect: false },
+                    { text: "Quần đảo Nam Du và quần đảo Lý Sơn", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Đường bờ biển của nước ta kéo dài từ tỉnh nào đến tỉnh nào?",
+                options: [
+                    { text: "Từ Quảng Ninh đến Kiên Giang (nay là An Giang mở rộng/vùng biển Tây Nam)", isCorrect: true },
+                    { text: "Từ Lạng Sơn đến Cà Mau", isCorrect: false },
+                    { text: "Từ Hà Giang đến Bình Thuận", isCorrect: false },
+                    { text: "Từ Thanh Hóa đến Cần Thơ", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Loại khoáng sản quan trọng nhất dùng để sản xuất điện và nhiên liệu ở Quảng Ninh là:",
+                options: [
+                    { text: "Than đá", isCorrect: true },
+                    { text: "Dầu mỏ", isCorrect: false },
+                    { text: "Quặng sắt", isCorrect: false },
+                    { text: "A-pa-tít", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Tuyến đường sắt dài nhất nước ta nối liền hai thành phố lớn nào?",
+                options: [
+                    { text: "Hà Nội - Thành phố Hồ Chí Minh", isCorrect: true },
+                    { text: "Hà Nội - Hải Phòng", isCorrect: false },
+                    { text: "Đà Nẵng - Cần Thơ", isCorrect: false },
+                    { text: "Hà Nội - Lào Cai", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Hành động nào sau đây giúp bảo vệ tài nguyên thiên nhiên và môi trường?",
+                options: [
+                    { text: "Trồng nhiều cây xanh, tiết kiệm điện nước", isCorrect: true },
+                    { text: "Xả rác thải nhựa xuống sông, biển", isCorrect: false },
+                    { text: "Chặt phá rừng bừa bãi để làm nương rẫy", isCorrect: false },
+                    { text: "Săn bắt các loài động vật quý hiếm", isCorrect: false }
+                ]
+            },
+            {
+                category: "Địa lí",
+                question: "Di sản thiên nhiên thế giới nổi tiếng ở tỉnh Quảng Ninh nước ta là:",
+                options: [
+                    { text: "Vịnh Hạ Long", isCorrect: true },
+                    { text: "Vườn quốc gia Cúc Phương", isCorrect: false },
+                    { text: "Hồ Ba Bể", isCorrect: false },
+                    { text: "Biển Mỹ Khê", isCorrect: false }
+                ]
+            },
+
+            // --- PHẦN LỊCH SỬ (27 câu) ---
+            {
+                category: "Lịch sử",
+                question: "Nhà nước đầu tiên của nước ta có tên là gì?",
+                options: [
+                    { text: "Văn Lang", isCorrect: true },
+                    { text: "Âu Lạc", isCorrect: false },
+                    { text: "Đại Cồ Việt", isCorrect: false },
+                    { text: "Đại Việt", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Kinh đô của nhà nước Văn Lang đặt ở đâu?",
+                options: [
+                    { text: "Phong Châu (Phú Thọ ngày nay)", isCorrect: true },
+                    { text: "Cổ Loa (Hà Nội ngày nay)", isCorrect: false },
+                    { text: "Hoa Lư (Ninh Bình ngày nay)", isCorrect: false },
+                    { text: "Thăng Long (Hà Nội ngày nay)", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ai là người lập ra nhà nước Âu Lạc và xây dựng thành Cổ Loa?",
+                options: [
+                    { text: "An Dương Vương (Thục Phán)", isCorrect: true },
+                    { text: "Vua Hùng", isCorrect: false },
+                    { text: "Ngô Quyền", isCorrect: false },
+                    { text: "Đinh Bộ Lĩnh", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Năm 938, ai là người lãnh đạo quân dân ta đánh bại quân Nam Hán trên sông Bạch Đằng?",
+                options: [
+                    { text: "Ngô Quyền", isCorrect: true },
+                    { text: "Lê Hoàn", isCorrect: false },
+                    { text: "Lý Thường Kiệt", isCorrect: false },
+                    { text: "Trần Hưng Đạo", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Người có công dẹp loạn 12 sứ quân, thống nhất đất nước và lập ra nhà Đinh là:",
+                options: [
+                    { text: "Đinh Bộ Lĩnh", isCorrect: true },
+                    { text: "Lý Công Uẩn", isCorrect: false },
+                    { text: "Lê Lợi", isCorrect: false },
+                    { text: "Quang Trung", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Năm 1010, ai là người quyết định dời đô từ Hoa Lư ra Đại La và đổi tên thành Thăng Long?",
+                options: [
+                    { text: "Lý Công Uẩn (Lý Thái Tổ)", isCorrect: true },
+                    { text: "Trần Thái Tông", isCorrect: false },
+                    { text: "Lê Thái Tổ", isCorrect: false },
+                    { text: "Đinh Tiên Hoàng", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Bài thơ thần \"Nam quốc sơn hà\" gắn liền với tên tuổi vị anh hùng nào?",
+                options: [
+                    { text: "Lý Thường Kiệt", isCorrect: true },
+                    { text: "Trần Quốc Tuấn", isCorrect: false },
+                    { text: "Nguyễn Trãi", isCorrect: false },
+                    { text: "Hai Bà Trưng", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Dưới thời Trần, quân dân Đại Việt đã ba lần đánh thắng quân xâm lược nào?",
+                options: [
+                    { text: "Quân Mông - Nguyên", isCorrect: true },
+                    { text: "Quân Tống", isCorrect: false },
+                    { text: "Quân Minh", isCorrect: false },
+                    { text: "Quân Thanh", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Vị tướng tài ba chỉ huy cuộc kháng chiến chống quân Mông - Nguyên dưới thời Trần là:",
+                options: [
+                    { text: "Trần Hưng Đạo (Trần Quốc Tuấn)", isCorrect: true },
+                    { text: "Lý Thường Kiệt", isCorrect: false },
+                    { text: "Ngô Quyền", isCorrect: false },
+                    { text: "Lê Hoàn", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ai là người lãnh đạo cuộc khởi nghĩa Lam Sơn đánh đuổi quân Minh xâm lược?",
+                options: [
+                    { text: "Lê Lợi", isCorrect: true },
+                    { text: "Lý Công Uẩn", isCorrect: false },
+                    { text: "Trần Hưng Đạo", isCorrect: false },
+                    { text: "Ngô Quyền", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Mùa xuân năm Kỷ Dậu (1789), vua Quang Trung (Nguyễn Huệ) đã đánh tan quân xâm lược nào?",
+                options: [
+                    { text: "Quân Thanh", isCorrect: true },
+                    { text: "Quân Minh", isCorrect: false },
+                    { text: "Quân Tống", isCorrect: false },
+                    { text: "Quân Nam Hán", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Nhà Nguyễn chọn kinh đô ở đâu khi lên ngôi năm 1802?",
+                options: [
+                    { text: "Huế", isCorrect: true },
+                    { text: "Hà Nội", isCorrect: false },
+                    { text: "Sài Gòn", isCorrect: false },
+                    { text: "Đà Nẵng", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Thực dân Pháp nổ súng xâm lược nước ta lần đầu tiên vào năm nào, ở đâu?",
+                options: [
+                    { text: "Năm 1858, tại bán đảo Sơn Trà (Đà Nẵng)", isCorrect: true },
+                    { text: "Năm 1945, tại Hà Nội", isCorrect: false },
+                    { text: "Năm 1802, tại Huế", isCorrect: false },
+                    { text: "Năm 1954, tại Điện Biên Phủ", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ai là người phát động phong trào Đông Du, đưa thanh niên Việt Nam sang Nhật Bản học tập?",
+                options: [
+                    { text: "Phan Bội Châu", isCorrect: true },
+                    { text: "Trương Định", isCorrect: false },
+                    { text: "Nguyễn Trường Tộ", isCorrect: false },
+                    { text: "Phan Châu Trinh", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ngày 5 tháng 6 năm 1911, Nguyễn Tất Thành (Bác Hồ) ra đi tìm đường cứu nước từ bến cảng nào?",
+                options: [
+                    { text: "Bến cảng Nhà Rồng (Sài Gòn)", isCorrect: true },
+                    { text: "Bến cảng Hải Phòng", isCorrect: false },
+                    { text: "Bến cảng Đà Nẵng", isCorrect: false },
+                    { text: "Bến cảng Nha Trang", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Đảng Cộng sản Việt Nam được thành lập vào ngày, tháng, năm nào?",
+                options: [
+                    { text: "Ngày 3 tháng 2 năm 1930", isCorrect: true },
+                    { text: "Ngày 2 tháng 9 năm 1945", isCorrect: false },
+                    { text: "Ngày 19 tháng 5 năm 1890", isCorrect: false },
+                    { text: "Ngày 30 tháng 4 năm 1975", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ngày 2 tháng 9 năm 1945, tại Quảng trường Ba Đình (Hà Nội), Chủ tịch Hồ Chí Minh đã làm gì?",
+                options: [
+                    { text: "Đọc bản Tuyên ngôn Độc lập", isCorrect: true },
+                    { text: "Đọc Lời kêu gọi toàn quốc kháng chiến", isCorrect: false },
+                    { text: "Phát động phong trào Bình dân học vụ", isCorrect: false },
+                    { text: "Kí Hiệp định Giơ-ne-vơ", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Chiến thắng lịch sử nào ngày 7/5/1954 đã kết thúc thắng lợi cuộc kháng chiến chống thực dân Pháp?",
+                options: [
+                    { text: "Chiến thắng Điện Biên Phủ", isCorrect: true },
+                    { text: "Chiến thắng Việt Bắc thu - đông", isCorrect: false },
+                    { text: "Chiến thắng Biên giới thu - đông", isCorrect: false },
+                    { text: "Chiến thắng Điện Biên Phủ trên không", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ai là người chỉ huy trực tiếp Chiến dịch Điện Biên Phủ năm 1954?",
+                options: [
+                    { text: "Đại tướng Võ Nguyên Giáp", isCorrect: true },
+                    { text: "Anh hùng Tô Vĩnh Diện", isCorrect: false },
+                    { text: "Anh hùng Bế Văn Đàn", isCorrect: false },
+                    { text: "Anh hùng Phan Đình Giót", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Chiến dịch nào đã giải phóng hoàn toàn miền Nam, thống nhất đất nước ngày 30/4/1975?",
+                options: [
+                    { text: "Chiến dịch Hồ Chí Minh", isCorrect: true },
+                    { text: "Chiến dịch Tây Nguyên", isCorrect: false },
+                    { text: "Chiến dịch Huế - Đà Nẵng", isCorrect: false },
+                    { text: "Chiến dịch Đường 9 - Nam Lào", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Công trình thủy điện lớn nổi tiếng được xây dựng trên sông Đà (khởi công năm 1979) là:",
+                options: [
+                    { text: "Nhà máy Thủy điện Hòa Bình", isCorrect: true },
+                    { text: "Nhà máy Thủy điện Trị An", isCorrect: false },
+                    { text: "Nhà máy Thủy điện Y-a-ly", isCorrect: false },
+                    { text: "Nhà máy Thủy điện Đa Nhim", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Ngày Quốc khánh của nước Cộng hòa xã hội chủ nghĩa Việt Nam là ngày nào?",
+                options: [
+                    { text: "Ngày 2 tháng 9", isCorrect: true },
+                    { text: "Ngày 30 tháng 4", isCorrect: false },
+                    { text: "Ngày 1 tháng 5", isCorrect: false },
+                    { text: "Ngày 19 tháng 8", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Cuộc khởi nghĩa Hai Bà Trưng nổ ra vào năm nào để chống lại ách đô hộ nhà Hán?",
+                options: [
+                    { text: "Năm 40", isCorrect: true },
+                    { text: "Năm 248", isCorrect: false },
+                    { text: "Năm 542", isCorrect: false },
+                    { text: "Năm 938", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Văn Miếu - Quốc Tử Giám (Hà Nội) được xem là gì của nước ta?",
+                options: [
+                    { text: "Trường đại học đầu tiên của Việt Nam", isCorrect: true },
+                    { text: "Hoàng cung đầu tiên của nhà Đinh", isCorrect: false },
+                    { text: "Cảng biển thương mại lớn nhất", isCorrect: false },
+                    { text: "Khu lăng mộ của các vua Hùng", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Phong trào \"Diệt giặc dốt\" ngay sau Cách mạng tháng Tám năm 1945 có tên là gì?",
+                options: [
+                    { text: "Bình dân học vụ", isCorrect: true },
+                    { text: "Hũ gạo cứu đói", isCorrect: false },
+                    { text: "Tuần lễ vàng", isCorrect: false },
+                    { text: "Nam tiến", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Hiệp định Pa-ri về chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam được kí kết năm nào?",
+                options: [
+                    { text: "Năm 1973", isCorrect: true },
+                    { text: "Năm 1954", isCorrect: false },
+                    { text: "Năm 1968", isCorrect: false },
+                    { text: "Năm 1975", isCorrect: false }
+                ]
+            },
+            {
+                category: "Lịch sử",
+                question: "Kỉ niệm ngày Giải phóng miền Nam, thống nhất đất nước diễn ra vào ngày nào hằng năm?",
+                options: [
+                    { text: "Ngày 30 tháng 4", isCorrect: true },
+                    { text: "Ngày 7 tháng 5", isCorrect: false },
+                    { text: "Ngày 22 tháng 12", isCorrect: false },
+                    { text: "Ngày 10 tháng 3 âm lịch", isCorrect: false }
+                ]
+            }
+        ];
+
+        /**
+         * =========================================================================
+         * 2. QUẢN LÝ ÂM THANH (Web Audio API - Hoạt động hoàn toàn ngoại tuyến)
+         * =========================================================================
+         */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, startTimeOffset = 0, volume = 0.15) {
+            if (!soundEnabled) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + startTimeOffset);
+
+            gain.gain.setValueAtTime(volume, ctx.currentTime + startTimeOffset);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTimeOffset + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(ctx.currentTime + startTimeOffset);
+            osc.stop(ctx.currentTime + startTimeOffset + duration);
+        }
+
+        function playCorrectSound() {
+            // Giai điệu vui tươi chúc mừng
+            playTone(523.25, 'triangle', 0.18, 0, 0.2);     // C5
+            playTone(659.25, 'triangle', 0.18, 0.1, 0.2);   // E5
+            playTone(783.99, 'triangle', 0.28, 0.2, 0.22);  // G5
+            playTone(1046.50, 'sine', 0.45, 0.3, 0.18);     // C6
+        }
+
+        function playWrongSound() {
+            // Âm thanh trầm báo sai nhẹ nhàng
+            playTone(220, 'sawtooth', 0.22, 0, 0.12);
+            playTone(170, 'sawtooth', 0.35, 0.16, 0.12);
+        }
+
+        function playVictorySound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            const times = [0, 0.12, 0.24, 0.36, 0.56, 0.68];
+            notes.forEach((n, i) => {
+                playTone(n, 'triangle', i === notes.length - 1 ? 0.6 : 0.18, times[i], 0.2);
+            });
+        }
+
+        document.getElementById('soundToggle').addEventListener('click', function () {
+            soundEnabled = !soundEnabled;
+            this.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        /**
+         * =========================================================================
+         * 3. HIỆU ỨNG PHÁO HOA & PHÁO GIẤY (Canvas 2D thuần)
+         * =========================================================================
+         */
+        const canvas = document.getElementById('effectsCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti(count = 70) {
+            const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    type: 'confetti',
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.35,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.85) * 14,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.28,
+                    alpha: 1,
+                    decay: 0.012 + Math.random() * 0.008
+                });
+            }
+            if (!animId) animateParticles();
+        }
+
+        function launchFirework(x, y) {
+            const colors = ['#fde047', '#fb7185', '#34d399', '#60a5fa', '#c084fc', '#fb923c'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 45; i++) {
+                const angle = (Math.PI * 2 * i) / 45 + (Math.random() - 0.5) * 0.2;
+                const speed = Math.random() * 6 + 2;
+                particles.push({
+                    type: 'spark',
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.random() * 4 + 2,
+                    color: color,
+                    gravity: 0.08,
+                    alpha: 1,
+                    decay: 0.018 + Math.random() * 0.012
+                });
+            }
+            if (!animId) animateParticles();
+        }
+
+        function launchCelebration() {
+            launchConfetti(90);
+            setTimeout(() => launchFirework(canvas.width * 0.25, canvas.height * 0.28), 100);
+            setTimeout(() => launchFirework(canvas.width * 0.75, canvas.height * 0.25), 350);
+            setTimeout(() => launchFirework(canvas.width * 0.5, canvas.height * 0.2), 600);
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                if (p.type === 'confetti') {
+                    p.rotation += p.rotSpeed;
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            if (particles.length > 0) {
+                animId = requestAnimationFrame(animateParticles);
+            } else {
+                animId = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        /**
+         * =========================================================================
+         * 4. LOGIC XÁO TRỘN AN TOÀN (Fisher-Yates Shuffle)
+         * Xáo trộn mảng và giữ nguyên thuộc tính isCorrect trên từng phần tử đáp án.
+         * =========================================================================
+         */
+        function shuffleArray(array) {
+            const copy = array.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const temp = copy[i];
+                copy[i] = copy[j];
+                copy[j] = temp;
+            }
+            return copy;
+        }
+
+        /**
+         * =========================================================================
+         * 5. QUẢN LÝ TRẠNG THÁI & LUỒNG TRÒ CHƠI
+         * =========================================================================
+         */
+        const LETTERS = ['A', 'B', 'C', 'D'];
+        let currentMode = 15;
+        let sessionQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let answered = false;
+
+        const screens = {
+            start: document.getElementById('startScreen'),
+            quiz: document.getElementById('quizScreen'),
+            result: document.getElementById('resultScreen')
+        };
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+
+        function goHome() {
+            showScreen('start');
+        }
+
+        function confirmBackHome() {
+            // Không dùng alert/confirm mặc định của trình duyệt để tránh bị chặn trên một số iFrame
+            goHome();
+        }
+
+        function startQuiz(numQuestions) {
+            currentMode = Math.min(numQuestions, QUESTION_BANK.length);
+            // Xáo trộn câu hỏi đảm bảo không trùng lặp trong cùng lượt chơi
+            const shuffledBank = shuffleArray(QUESTION_BANK);
+            sessionQuestions = shuffledBank.slice(0, currentMode).map(q => ({
+                category: q.category,
+                question: q.question,
+                // Xáo trộn phương án KÈM cờ isCorrect của phương án đó
+                options: shuffleArray(q.options.map(opt => ({
+                    text: opt.text,
+                    isCorrect: opt.isCorrect
+                })))
+            }));
+
+            currentIndex = 0;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            answered = false;
+
+            showScreen('quiz');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            answered = false;
+            const q = sessionQuestions[currentIndex];
+            const total = sessionQuestions.length;
+
+            document.getElementById('questionCounter').textContent = `Câu ${currentIndex + 1} / ${total}`;
+            document.getElementById('questionCategory').textContent = q.category === 'Lịch sử' ? '📜 Lịch sử' : '🗺️ Địa lí';
+            document.getElementById('scoreBadge').textContent = `Điểm: ${score}`;
+            document.getElementById('progressFill').style.width = `${((currentIndex) / total) * 100}%`;
+            document.getElementById('questionText').textContent = q.question;
+
+            const feedbackBox = document.getElementById('feedbackBox');
+            feedbackBox.className = 'feedback-box';
+            feedbackBox.textContent = '';
+
+            document.getElementById('nextBtn').style.display = 'none';
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.type = 'button';
+
+                const letterSpan = document.createElement('span');
+                letterSpan.className = 'option-letter';
+                letterSpan.textContent = LETTERS[idx];
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'option-text';
+                textSpan.textContent = opt.text;
+
+                btn.appendChild(letterSpan);
+                btn.appendChild(textSpan);
+
+                // Truyền trực tiếp chỉ số và dữ liệu opt (có opt.isCorrect) để kiểm tra
+                btn.addEventListener('click', () => handleSelectOption(idx, btn));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(selectedIdx, selectedBtn) {
+            if (answered) return;
+            answered = true;
+
+            const q = sessionQuestions[currentIndex];
+            const selectedOption = q.options[selectedIdx];
+            const allButtons = document.querySelectorAll('#optionsContainer .option-btn');
+            const feedbackBox = document.getElementById('feedbackBox');
+            const appCard = document.getElementById('appCard');
+
+            // Khóa tất cả các nút sau khi chọn
+            allButtons.forEach(b => b.disabled = true);
+
+            // Xác định lại vị trí đáp án đúng SAU KHI ĐÃ XÁO TRỘN
+            const correctIdx = q.options.findIndex(opt => opt.isCorrect === true);
+            const correctLetter = LETTERS[correctIdx];
+            const correctText = q.options[correctIdx].text;
+
+            if (selectedOption.isCorrect) {
+                score += 10;
+                correctCount++;
+                selectedBtn.classList.add('correct');
+                document.getElementById('scoreBadge').textContent = `Điểm: ${score}`;
+
+                feedbackBox.className = 'feedback-box show success';
+                feedbackBox.textContent = `🎉 Chính xác! ${correctLetter}. ${correctText} (+10 điểm)`;
+
+                appCard.classList.remove('pop');
+                void appCard.offsetWidth;
+                appCard.classList.add('pop');
+
+                playCorrectSound();
+                launchConfetti(45);
+                launchFirework(
+                    canvas.width * (0.3 + Math.random() * 0.4),
+                    canvas.height * (0.2 + Math.random() * 0.2)
+                );
+            } else {
+                wrongCount++;
+                selectedBtn.classList.add('wrong');
+                if (allButtons[correctIdx]) {
+                    allButtons[correctIdx].classList.add('correct');
+                }
+
+                feedbackBox.className = 'feedback-box show error';
+                feedbackBox.textContent = `❌ Chưa đúng rồi! Đáp án đúng là ${correctLetter}. ${correctText}`;
+
+                appCard.classList.remove('shake');
+                void appCard.offsetWidth;
+                appCard.classList.add('shake');
+
+                playWrongSound();
+            }
+
+            // Cập nhật tiến trình & hiện nút chuyển câu
+            const total = sessionQuestions.length;
+            document.getElementById('progressFill').style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.textContent = (currentIndex + 1 < total) ? 'Câu tiếp theo ➡️' : 'Xem kết quả 🏆';
+            nextBtn.style.display = 'inline-flex';
+        }
+
+        function nextQuestion() {
+            if (currentIndex + 1 < sessionQuestions.length) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            showScreen('result');
+            const total = sessionQuestions.length;
+            const percent = Math.round((correctCount / total) * 100);
+
+            document.getElementById('finalScore').textContent = `${score}`;
+            document.getElementById('finalScoreUnit').textContent = `/ ${total * 10} ĐIỂM`;
+            document.getElementById('statCorrect').textContent = correctCount;
+            document.getElementById('statWrong').textContent = wrongCount;
+            document.getElementById('statPercent').textContent = `${percent}%`;
+
+            const trophy = document.getElementById('resultTrophy');
+            const msg = document.getElementById('resultMessage');
+            const sub = document.getElementById('resultSub');
+
+            if (percent >= 90) {
+                trophy.textContent = '🏆';
+                msg.textContent = 'Xuất sắc quá em ơi!';
+                sub.textContent = 'Em nắm rất vững kiến thức Lịch sử và Địa lí lớp 5.';
+                playVictorySound();
+                launchCelebration();
+            } else if (percent >= 70) {
+                trophy.textContent = '🥇';
+                msg.textContent = 'Làm bài rất tốt!';
+                sub.textContent = 'Cố gắng thêm một chút nữa là đạt điểm tuyệt đối rồi!';
+                playVictorySound();
+                launchConfetti(60);
+            } else if (percent >= 50) {
+                trophy.textContent = '👍';
+                msg.textContent = 'Khá tốt!';
+                sub.textContent = 'Em hãy ôn lại một vài câu chưa đúng và thử lại nhé.';
+            } else {
+                trophy.textContent = '💪';
+                msg.textContent = 'Cố gắng lên nào!';
+                sub.textContent = 'Chơi thêm một lượt nữa để nhớ bài thật lâu em nhé!';
+            }
+        }
+    </script>
+</body>
+</html>
